@@ -505,7 +505,7 @@ function Ficha() {
               onMudar={(v) => marcarChecklist("fidelizar", item, v)}
             />
           ))}
-          <FechamentoFinal ficha={ficha} salvar={salvar} finalizar={finalizar} motivos={motivosNaoFechou} />
+          <FechamentoFinal ficha={ficha} finalizar={finalizar} motivos={motivosNaoFechou} />
         </Secao>
       )}
 
@@ -685,6 +685,86 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
     <div className="flex justify-between gap-3 border-b pb-1 last:border-0">
       <dt className="text-muted-foreground">{rotulo}</dt>
       <dd className="text-right font-medium">{valor}</dd>
+    </div>
+  );
+}
+
+function FechamentoFinal({
+  ficha,
+  finalizar,
+  motivos,
+}: {
+  ficha: Atendimento;
+  finalizar: (status: string, extra?: Record<string, unknown>) => void;
+  motivos: readonly string[];
+}) {
+  const [resposta, setResposta] = useState<"sim" | "nao" | null>(null);
+  const [nome, setNome] = useState(ficha.cliente_nome ?? "");
+  const [telefone, setTelefone] = useState(ficha.telefone ?? "");
+  const [motivo, setMotivo] = useState(ficha.motivo_nao_fechamento ?? "");
+  const [obs, setObs] = useState(ficha.observacao ?? "");
+
+  function confirmar() {
+    if (!nome.trim() || telefone.replace(/\D/g, "").length < 10) {
+      toast.error("Informe o nome e o WhatsApp do cliente com DDD.");
+      return;
+    }
+    const extra = { cliente_nome: nome.trim(), telefone: telefone.trim(), observacao: obs || null };
+    if (resposta === "sim") {
+      finalizar("VENDA", extra);
+      return;
+    }
+    if (!motivo) {
+      toast.error("Escolha o motivo do não fechamento.");
+      return;
+    }
+    finalizar("NÃO FECHOU", { ...extra, motivo_nao_fechamento: motivo, contatos_whatsapp: {} });
+  }
+
+  return (
+    <div className="mt-4 space-y-3 rounded-2xl border p-4">
+      <p className="text-center text-base font-bold">A venda foi fechada?</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="h-14 text-base" variant={resposta === "sim" ? "default" : "outline"} onClick={() => setResposta("sim")}>
+          SIM
+        </Button>
+        <Button className="h-14 text-base" variant={resposta === "nao" ? "destructive" : "outline"} onClick={() => setResposta("nao")}>
+          NÃO
+        </Button>
+      </div>
+      {resposta && (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            {resposta === "sim"
+              ? "Os dados vão para a sua lista de clientes, para contato daqui a um ano."
+              : "Vamos te lembrar de mandar WhatsApp para este cliente em 1, 2 e 3 dias."}
+          </p>
+          <div className="space-y-1.5">
+            <Label>Nome do cliente</Label>
+            <Input value={nome} onChange={(e) => setNome(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>WhatsApp (com DDD)</Label>
+            <Input inputMode="tel" placeholder="(11) 99999-9999" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+          </div>
+          {resposta === "nao" && (
+            <div className="space-y-1.5">
+              <Label>Motivo do não fechamento</Label>
+              <div className="flex flex-wrap gap-2">
+                {motivos.map((m) => (
+                  <Pilula key={m} ativo={motivo === m} onClick={() => setMotivo(m)}>
+                    {m}
+                  </Pilula>
+                ))}
+              </div>
+            </div>
+          )}
+          <Textarea placeholder="Observação (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />
+          <Button className="h-12 w-full" onClick={confirmar}>
+            <CheckCircle2 className="size-5" /> FINALIZAR ATENDIMENTO
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

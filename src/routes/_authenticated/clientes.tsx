@@ -60,14 +60,14 @@ function Clientes() {
       .from("attendances")
       .update({ contatos_whatsapp: novo } as never)
       .eq("id", a.id);
-    if (error) return toast.error("Não foi possível registrar o contato.");
+    if (error) { toast.error("Não foi possível registrar o contato."); return; }
     toast.success("Contato registrado.");
     qc.invalidateQueries({ queryKey: ["atendimentos"] });
   }
 
   function enviar(a: Atendimento, chave: string, texto: string) {
     const url = linkWhatsapp(a.telefone, texto);
-    if (!url) return toast.error("Cliente sem telefone cadastrado.");
+    if (!url) { toast.error("Cliente sem telefone cadastrado."); return; }
     window.open(url, "_blank");
     void marcar(a, chave);
   }
@@ -165,7 +165,7 @@ function Clientes() {
                     {a.telefone || "sem telefone"} · compra em{" "}
                     {new Date(a.finalizado_em ?? a.created_at).toLocaleDateString("pt-BR")} · contato em{" "}
                     {renov.toLocaleDateString("pt-BR")}
-                    {contatosDe(a).anual ? " · mensagem enviada ✓" : ""}
+                    {contatosDe(a)["anual"] ? " · mensagem enviada ✓" : ""}
                   </p>
                 </div>
                 <Button variant={chegou ? "default" : "outline"} onClick={() => enviar(a, "anual", texto)}>
