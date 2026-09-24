@@ -17,26 +17,38 @@ export type Database = {
       accessories: {
         Row: {
           ativo: boolean
+          categoria: string | null
+          codigo: string | null
           created_at: string
+          data_fim_oferta: string | null
           id: string
           nome: string
           preco: number | null
+          precos_planos: Json
           sku: string | null
         }
         Insert: {
           ativo?: boolean
+          categoria?: string | null
+          codigo?: string | null
           created_at?: string
+          data_fim_oferta?: string | null
           id?: string
           nome: string
           preco?: number | null
+          precos_planos?: Json
           sku?: string | null
         }
         Update: {
           ativo?: boolean
+          categoria?: string | null
+          codigo?: string | null
           created_at?: string
+          data_fim_oferta?: string | null
           id?: string
           nome?: string
           preco?: number | null
+          precos_planos?: Json
           sku?: string | null
         }
         Relationships: []
@@ -348,42 +360,81 @@ export type Database = {
       devices: {
         Row: {
           ativo: boolean
+          categoria_mkt: string | null
+          codigo: string | null
           cor: string | null
           created_at: string
+          data_fim_oferta: string | null
+          descricao_sap: string | null
           id: string
           marca: string
           memoria: string | null
           modelo: string
           plano_referencia: string | null
           preco_avulso: number | null
+          preco_base: number | null
           preco_com_plano: number | null
+          preco_pre: number | null
+          precos_planos: Json
+          precos_trade_in: Json
+          price_version_id: string | null
+          seguro_completo: number | null
+          seguro_quebra: number | null
+          seguro_roubo_furto: number | null
           sku: string | null
+          tecnologia: string | null
         }
         Insert: {
           ativo?: boolean
+          categoria_mkt?: string | null
+          codigo?: string | null
           cor?: string | null
           created_at?: string
+          data_fim_oferta?: string | null
+          descricao_sap?: string | null
           id?: string
           marca: string
           memoria?: string | null
           modelo: string
           plano_referencia?: string | null
           preco_avulso?: number | null
+          preco_base?: number | null
           preco_com_plano?: number | null
+          preco_pre?: number | null
+          precos_planos?: Json
+          precos_trade_in?: Json
+          price_version_id?: string | null
+          seguro_completo?: number | null
+          seguro_quebra?: number | null
+          seguro_roubo_furto?: number | null
           sku?: string | null
+          tecnologia?: string | null
         }
         Update: {
           ativo?: boolean
+          categoria_mkt?: string | null
+          codigo?: string | null
           cor?: string | null
           created_at?: string
+          data_fim_oferta?: string | null
+          descricao_sap?: string | null
           id?: string
           marca?: string
           memoria?: string | null
           modelo?: string
           plano_referencia?: string | null
           preco_avulso?: number | null
+          preco_base?: number | null
           preco_com_plano?: number | null
+          preco_pre?: number | null
+          precos_planos?: Json
+          precos_trade_in?: Json
+          price_version_id?: string | null
+          seguro_completo?: number | null
+          seguro_quebra?: number | null
+          seguro_roubo_furto?: number | null
           sku?: string | null
+          tecnologia?: string | null
         }
         Relationships: []
       }
@@ -480,6 +531,33 @@ export type Database = {
         }
         Relationships: []
       }
+      offer_map_versions: {
+        Row: {
+          arquivo: string
+          ativa: boolean
+          created_at: string
+          criado_por: string | null
+          id: string
+          planos: Json
+        }
+        Insert: {
+          arquivo: string
+          ativa?: boolean
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          planos?: Json
+        }
+        Update: {
+          arquivo?: string
+          ativa?: boolean
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          planos?: Json
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           beneficios: string | null
@@ -489,13 +567,17 @@ export type Database = {
           created_at: string
           ddd: string | null
           fidelizacao: string | null
+          foco_oferta: string | null
           gb: string | null
           id: string
           ligacoes: string | null
           movimentacao: string | null
           nome: string
+          offer_map_version_id: string | null
           pacote_internacional: string | null
           preco: number | null
+          preco_nao_fidelizado: number | null
+          preco_por_pessoa: number | null
           redes_sociais: string | null
           regiao: string | null
           roaming: string | null
@@ -514,13 +596,17 @@ export type Database = {
           created_at?: string
           ddd?: string | null
           fidelizacao?: string | null
+          foco_oferta?: string | null
           gb?: string | null
           id?: string
           ligacoes?: string | null
           movimentacao?: string | null
           nome: string
+          offer_map_version_id?: string | null
           pacote_internacional?: string | null
           preco?: number | null
+          preco_nao_fidelizado?: number | null
+          preco_por_pessoa?: number | null
           redes_sociais?: string | null
           regiao?: string | null
           roaming?: string | null
@@ -539,13 +625,17 @@ export type Database = {
           created_at?: string
           ddd?: string | null
           fidelizacao?: string | null
+          foco_oferta?: string | null
           gb?: string | null
           id?: string
           ligacoes?: string | null
           movimentacao?: string | null
           nome?: string
+          offer_map_version_id?: string | null
           pacote_internacional?: string | null
           preco?: number | null
+          preco_nao_fidelizado?: number | null
+          preco_por_pessoa?: number | null
           redes_sociais?: string | null
           regiao?: string | null
           roaming?: string | null
@@ -555,6 +645,39 @@ export type Database = {
           versao?: string | null
           vigencia_fim?: string | null
           vigencia_inicio?: string | null
+        }
+        Relationships: []
+      }
+      price_table_versions: {
+        Row: {
+          arquivo: string
+          ativa: boolean
+          created_at: string
+          criado_por: string | null
+          dados: Json
+          data_inicio: string | null
+          id: string
+          resumo: Json
+        }
+        Insert: {
+          arquivo: string
+          ativa?: boolean
+          created_at?: string
+          criado_por?: string | null
+          dados?: Json
+          data_inicio?: string | null
+          id?: string
+          resumo?: Json
+        }
+        Update: {
+          arquivo?: string
+          ativa?: boolean
+          created_at?: string
+          criado_por?: string | null
+          dados?: Json
+          data_inicio?: string | null
+          id?: string
+          resumo?: Json
         }
         Relationships: []
       }

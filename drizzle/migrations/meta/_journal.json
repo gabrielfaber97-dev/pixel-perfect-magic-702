@@ -22,6 +22,13 @@
       "when": 1790286528108,
       "tag": "0002_admin_gerencia_papeis",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790288084854,
+      "tag": "0003_central_atualizacoes",
+      "breakpoints": true
     }
   ]
 }
