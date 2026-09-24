@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileSpreadsheet, FileText, History, Loader2, Trash2 } from "lucide-react";
+import { FileSpreadsheet, FileText, History, Loader2, Plus, Trash2 } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTabelaPrecos, type TabelaLida } from "@/lib/tabela-precos";

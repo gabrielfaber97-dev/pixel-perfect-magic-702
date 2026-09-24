@@ -28,7 +28,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const camposPlano: CampoEditor[] = [
   { nome: "nome", rotulo: "Nome do plano" },
   { nome: "categoria", rotulo: "Categoria" },
-  { nome: "preco", rotulo: "Preço mensal (R$)", tipo: "moeda" },
+  { nome: "preco", rotulo: "Preço mensal fidelizado (R$)", tipo: "moeda" },
+  { nome: "preco_nao_fidelizado", rotulo: "Preço não fidelizado (R$)", tipo: "moeda" },
+  { nome: "preco_por_pessoa", rotulo: "Preço por pessoa (família) (R$)", tipo: "moeda" },
+  { nome: "foco_oferta", rotulo: "Foco de oferta", tipo: "longo" },
   { nome: "gb", rotulo: "Franquia (GB)" },
   { nome: "bonus", rotulo: "Bônus" },
   { nome: "redes_sociais", rotulo: "Redes sociais" },
