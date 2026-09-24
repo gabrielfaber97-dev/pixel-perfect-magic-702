@@ -5,10 +5,8 @@ import { useEffect, useState } from "react";
 import { Delete, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { entrarComPin, listarConsultores } from "@/lib/auth.functions";
+import { entrarComPin, entrarSemPin, listarConsultores } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -34,13 +32,27 @@ export const Route = createFileRoute("/")({
 
 function Login() {
   const navigate = useNavigate();
-  const [modo, setModo] = useState<"pin" | "email">("pin");
+  const modo = "pin" as const;
   const [consultorId, setConsultorId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
   const [carregando, setCarregando] = useState(false);
 
   const buscarConsultores = useServerFn(listarConsultores);
   const entrar = useServerFn(entrarComPin);
+  const semPin = useServerFn(entrarSemPin);
+
+  async function entrarDireto(id: string) {
+    setCarregando(true);
+    try {
+      const r = await semPin({ data: { consultorId: id } });
+      if (!r.ok) return void toast.error(r.mensagem);
+      const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: r.tokenHash });
+      if (error) return void toast.error("Não foi possível abrir a sessão.");
+      navigate({ to: "/inicio", replace: true });
+    } finally {
+      setCarregando(false);
+    }
+  }
 
   const { data: consultores, isLoading } = useQuery({
     queryKey: ["consultores-login"],
@@ -109,14 +121,13 @@ function Login() {
                   )}
                   {consultores?.length === 0 && (
                     <p className="rounded-xl bg-secondary p-3 text-sm text-secondary-foreground">
-                      Nenhum consultor cadastrado ainda. Use “Entrar com e-mail e senha” para criar o primeiro acesso
-                      (o primeiro usuário vira administrador).
+                      Nenhum consultor cadastrado. Peça ao administrador para cadastrar seu acesso.
                     </p>
                   )}
                   {consultores?.map((c) => (
                     <button
                       key={c.id}
-                      onClick={() => setConsultorId(c.id)}
+                      onClick={() => (c.temPin ? setConsultorId(c.id) : void entrarDireto(c.id))}
                       className="flex w-full items-center justify-between rounded-2xl border bg-background px-4 py-4 text-left text-base font-semibold transition-colors hover:border-primary hover:bg-accent"
                     >
                       {c.nome}
@@ -176,19 +187,9 @@ function Login() {
               </>
             )
           ) : (
-            <FormularioEmail onPronto={() => navigate({ to: "/inicio", replace: true })} />
+            null
           )}
 
-          <button
-            onClick={() => {
-              setModo(modo === "pin" ? "email" : "pin");
-              setPin("");
-              setConsultorId(null);
-            }}
-            className="mt-6 w-full text-center text-xs font-medium text-primary"
-          >
-            {modo === "pin" ? "Entrar com e-mail e senha (primeiro acesso)" : "Voltar para o login por PIN"}
-          </button>
         </div>
 
         <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] opacity-80">
@@ -196,69 +197,5 @@ function Login() {
         </p>
       </div>
     </div>
-  );
-}
-
-function FormularioEmail({ onPronto }: { onPronto: () => void }) {
-  const [novo, setNovo] = useState(false);
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
-  const [carregando, setCarregando] = useState(false);
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setCarregando(true);
-    try {
-      if (novo) {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password: senha,
-          options: { data: { nome }, emailRedirectTo: window.location.origin },
-        });
-        if (error) throw error;
-        toast.success("Acesso criado. Entrando…");
-      }
-      const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-      if (error) throw error;
-      onPronto();
-    } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível entrar.");
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={enviar} className="space-y-3">
-      <h2 className="text-base font-semibold">{novo ? "Criar primeiro acesso" : "Entrar com e-mail e senha"}</h2>
-      {novo && (
-        <div className="space-y-1.5">
-          <Label htmlFor="nome">Nome do consultor</Label>
-          <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
-        </div>
-      )}
-      <div className="space-y-1.5">
-        <Label htmlFor="email">E-mail</Label>
-        <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="senha">Senha</Label>
-        <Input
-          id="senha"
-          type="password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          minLength={6}
-        />
-      </div>
-      <Button type="submit" className="h-12 w-full text-base" disabled={carregando}>
-        {carregando ? <Loader2 className="size-4 animate-spin" /> : novo ? "CRIAR E ENTRAR" : "ENTRAR"}
-      </Button>
-      <button type="button" onClick={() => setNovo(!novo)} className="w-full text-center text-xs text-muted-foreground">
-        {novo ? "Já tenho acesso" : "Primeiro acesso — criar conta"}
-      </button>
-    </form>
   );
 }
