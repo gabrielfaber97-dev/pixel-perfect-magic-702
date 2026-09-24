@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 const menuPrincipal = [
   { to: "/inicio", label: "Início", icon: Home },
   { to: "/atendimentos", label: "Atendimentos", icon: History },
+  { to: "/clientes", label: "Clientes e lembretes", icon: User },
   { to: "/planos", label: "Planos", icon: FileText },
   { to: "/aparelhos", label: "Aparelhos", icon: Smartphone },
   { to: "/comparar", label: "Comparar", icon: Scale },

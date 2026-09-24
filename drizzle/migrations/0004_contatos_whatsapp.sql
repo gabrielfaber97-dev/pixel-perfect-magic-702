@@ -1,0 +1,1 @@
+ALTER TABLE public.attendances ADD COLUMN IF NOT EXISTS contatos_whatsapp jsonb NOT NULL DEFAULT '{}'::jsonb;

@@ -83,6 +83,7 @@ export type Database = {
           cep: string | null
           cliente_nome: string | null
           consultor_id: string
+          contatos_whatsapp: Json
           created_at: string
           device_id: string | null
           finalizado_em: string | null
@@ -122,6 +123,7 @@ export type Database = {
           cep?: string | null
           cliente_nome?: string | null
           consultor_id: string
+          contatos_whatsapp?: Json
           created_at?: string
           device_id?: string | null
           finalizado_em?: string | null
@@ -161,6 +163,7 @@ export type Database = {
           cep?: string | null
           cliente_nome?: string | null
           consultor_id?: string
+          contatos_whatsapp?: Json
           created_at?: string
           device_id?: string | null
           finalizado_em?: string | null

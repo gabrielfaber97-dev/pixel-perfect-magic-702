@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAparelhosRouteImport } from './routes/_authenticated/aparelhos'
 import { Route as AuthenticatedAtendimentosRouteImport } from './routes/_authenticated/atendimentos'
+import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedCompararRouteImport } from './routes/_authenticated/comparar'
 import { Route as AuthenticatedDesempenhoRouteImport } from './routes/_authenticated/desempenho'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
@@ -49,6 +50,11 @@ const AuthenticatedAtendimentosRoute =
     path: '/atendimentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCompararRoute = AuthenticatedCompararRouteImport.update({
   id: '/comparar',
   path: '/comparar',
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/aparelhos': typeof AuthenticatedAparelhosRoute
   '/atendimentos': typeof AuthenticatedAtendimentosRoute
+  '/clientes': typeof AuthenticatedClientesRoute
   '/comparar': typeof AuthenticatedCompararRoute
   '/desempenho': typeof AuthenticatedDesempenhoRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/aparelhos': typeof AuthenticatedAparelhosRoute
   '/atendimentos': typeof AuthenticatedAtendimentosRoute
+  '/clientes': typeof AuthenticatedClientesRoute
   '/comparar': typeof AuthenticatedCompararRoute
   '/desempenho': typeof AuthenticatedDesempenhoRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/aparelhos': typeof AuthenticatedAparelhosRoute
   '/_authenticated/atendimentos': typeof AuthenticatedAtendimentosRoute
+  '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/comparar': typeof AuthenticatedCompararRoute
   '/_authenticated/desempenho': typeof AuthenticatedDesempenhoRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/aparelhos'
     | '/atendimentos'
+    | '/clientes'
     | '/comparar'
     | '/desempenho'
     | '/inicio'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/aparelhos'
     | '/atendimentos'
+    | '/clientes'
     | '/comparar'
     | '/desempenho'
     | '/inicio'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/aparelhos'
     | '/_authenticated/atendimentos'
+    | '/_authenticated/clientes'
     | '/_authenticated/comparar'
     | '/_authenticated/desempenho'
     | '/_authenticated/inicio'
@@ -233,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/atendimentos'
       fullPath: '/atendimentos'
       preLoaderRoute: typeof AuthenticatedAtendimentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/clientes': {
+      id: '/_authenticated/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof AuthenticatedClientesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/comparar': {
@@ -305,6 +324,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAparelhosRoute: typeof AuthenticatedAparelhosRoute
   AuthenticatedAtendimentosRoute: typeof AuthenticatedAtendimentosRoute
+  AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedCompararRoute: typeof AuthenticatedCompararRoute
   AuthenticatedDesempenhoRoute: typeof AuthenticatedDesempenhoRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
@@ -320,6 +340,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAparelhosRoute: AuthenticatedAparelhosRoute,
   AuthenticatedAtendimentosRoute: AuthenticatedAtendimentosRoute,
+  AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedCompararRoute: AuthenticatedCompararRoute,
   AuthenticatedDesempenhoRoute: AuthenticatedDesempenhoRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
