@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileSpreadsheet, FileText, History, Loader2, Trash2 } from "lucide-react";
+import { FileSpreadsheet, FileText, History, Loader2, Plus, Trash2 } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTabelaPrecos, type TabelaLida } from "@/lib/tabela-precos";
@@ -168,9 +168,13 @@ function MapaOfertas() {
   const extrair = useServerFn(extrairPlanosPdf);
   const salvar = useServerFn(salvarPlanosSP);
   const reativar = useServerFn(reativarMapa);
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivos, setArquivos] = useState<string[]>([]);
   const [planos, setPlanos] = useState<PlanoExtraido[] | null>(null);
   const [progresso, setProgresso] = useState<string | null>(null);
+  const planosRef = useRef<PlanoExtraido[] | null>(null);
+  useEffect(() => {
+    planosRef.current = planos;
+  }, [planos]);
   const [salvando, setSalvando] = useState(false);
 
   const versoes = useQuery({
@@ -185,9 +189,12 @@ function MapaOfertas() {
     },
   });
 
+  async function processarVarios(lista: File[]) {
+    for (const f of lista) await processar(f);
+  }
+
   async function processar(f: File) {
-    setArquivo(f);
-    setPlanos(null);
+    setArquivos((a) => [...a, f.name]);
     try {
       const origem = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
       const total = origem.getPageCount();
@@ -195,7 +202,7 @@ function MapaOfertas() {
       const todos: PlanoExtraido[] = [];
       for (let ini = 0; ini < total; ini += bloco) {
         const fim = Math.min(total, ini + bloco);
-        setProgresso(`Lendo páginas ${ini + 1}–${fim} de ${total}…`);
+        setProgresso(`${f.name}: lendo páginas ${ini + 1}–${fim} de ${total}…`);
         const doc = await PDFDocument.create();
         const pags = await doc.copyPages(origem, Array.from({ length: fim - ini }, (_, i) => ini + i));
         pags.forEach((p) => doc.addPage(p));
@@ -207,11 +214,12 @@ function MapaOfertas() {
         todos.push(...r.planos);
       }
       const unicos = new Map<string, PlanoExtraido>();
-      for (const p of todos) {
+      for (const p of [...(planosRef.current ?? []), ...todos]) {
         const k = `${p.nome.toUpperCase().trim()}|${p.preco ?? ""}`;
         if (!unicos.has(k)) unicos.set(k, p);
       }
-      setPlanos(Array.from(unicos.values()));
+      planosRef.current = Array.from(unicos.values());
+      setPlanos(planosRef.current);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível ler o PDF.");
     } finally {
@@ -237,12 +245,13 @@ function MapaOfertas() {
   }
 
   async function confirmar() {
-    if (!planos || !arquivo) return;
+    if (!planos) return;
     setSalvando(true);
     try {
-      const r = await salvar({ data: { arquivo: arquivo.name, planos: planos.filter((p) => p.nome.trim()) } });
+      const r = await salvar({ data: { arquivo: arquivos.length ? arquivos.join(" + ") : "Cadastro manual", planos: planos.filter((p) => p.nome.trim()) } });
       toast.success(`${r.total} planos de SP ativos.`);
       setPlanos(null);
+      setArquivos([]);
       void qc.invalidateQueries();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao salvar planos.");
@@ -258,11 +267,32 @@ function MapaOfertas() {
         <div>
           <h2 className="text-lg font-bold">Mapa de planos e focos de oferta (PDF)</h2>
           <p className="text-sm text-muted-foreground">
-            A IA lê o PDF e extrai só os planos válidos para São Paulo. Confira e corrija a lista antes de salvar.
+            Envie um ou vários PDFs (a IA extrai só os planos de São Paulo) e/ou cadastre planos à mão. Tudo entra
+            na mesma lista para você conferir antes de salvar.
           </p>
         </div>
       </div>
-      <Input type="file" accept=".pdf" onChange={(e) => e.target.files?.[0] && void processar(e.target.files[0])} disabled={!!progresso} />
+      <div className="flex flex-wrap gap-2">
+        <Input
+          className="flex-1"
+          type="file"
+          accept=".pdf"
+          multiple
+          onChange={(e) => {
+            const fs = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (fs.length) void processarVarios(fs);
+          }}
+          disabled={!!progresso}
+        />
+        <Button
+          variant="outline"
+          onClick={() => setPlanos((ps) => [{ nome: "", preco: null, preco_nao_fidelizado: null, gb: null, foco_oferta: null, beneficios: null } as unknown as PlanoExtraido, ...(ps ?? [])])}
+        >
+          <Plus className="size-4" /> Adicionar plano manual
+        </Button>
+      </div>
+      {arquivos.length > 0 && <p className="text-xs text-muted-foreground">Arquivos lidos: {arquivos.join(", ")}</p>}
       {progresso && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> {progresso}
@@ -270,7 +300,7 @@ function MapaOfertas() {
       )}
       {planos && (
         <div className="space-y-3 rounded-2xl border bg-secondary/40 p-4">
-          <p className="text-sm font-semibold">{planos.length} planos encontrados para SP — revise:</p>
+          <p className="text-sm font-semibold">{planos.length} planos na lista — revise:</p>
           <div className="max-h-[28rem] space-y-2 overflow-auto">
             {planos.map((p, i) => (
               <div key={i} className="grid gap-2 rounded-xl border bg-background p-3 sm:grid-cols-6">
