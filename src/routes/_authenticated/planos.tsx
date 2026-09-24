@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/planos")({
       { property: "og:description", content: "Planos, franquia, bônus, benefícios e fidelização." },
     ],
   }),
-  component: Planos;
+  component: Planos,
 });
 
 type Plan = {
