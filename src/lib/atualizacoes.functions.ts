@@ -176,10 +176,8 @@ const planoSchema = z.object({
 });
 export type PlanoExtraido = z.infer<typeof planoSchema>;
 
-const PROMPT = `Você lê o "Mapa de Ofertas" (apresentação TIM "Tá na Rede"). A operação é em SÃO PAULO (UF SP, DDDs 11 a 19).
-Extraia TODOS os planos móveis, famílias, fibra/ultrafibra, TIM Live, fixo e combos (ex.: Black + Fibra) que aparecem nestas páginas, SOMENTE com as condições válidas para SP:
-- Se uma oferta diz "exceto SP", ignore-a. Se diz "exclusivo SP", use-a.
-- Se houver preços diferentes por região, use o de SP.
+const PROMPT = `Você lê o "Mapa de Ofertas" (apresentação TIM "Tá na Rede"). A tabela enviada já está separada e correta para a operação: confie nela.
+Extraia TODOS os planos móveis, famílias, fibra/ultrafibra, TIM Live, fixo e combos (ex.: Black + Fibra) que aparecem nestas páginas, exatamente como estão na tabela. NÃO filtre nem descarte ofertas por região, UF ou DDD — tudo o que está na tabela é válido.
 Para cada plano devolva: nome (como aparece), categoria (CONTROLE, POS, BLACK, FAMILIA, FIBRA, LIVE, FIXO, COMBO), preco (mensal fidelizado em número, ex.: 199.99), preco_nao_fidelizado, preco_por_pessoa (se família), gb (franquia), bonus, beneficios (apps, streaming, etc. em texto curto), foco_oferta (se a página indicar foco/prioridade/destaque da oferta, descreva; senão null), movimentacao (ex.: portabilidade, migração, nova linha, se indicado), observacao.
 NUNCA invente valores: se não estiver legível, use null. Responda só com JSON: {"planos":[...]}`;
 
