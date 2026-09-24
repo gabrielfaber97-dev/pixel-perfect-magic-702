@@ -249,7 +249,7 @@ function MapaOfertas() {
     setSalvando(true);
     try {
       const r = await salvar({ data: { arquivo: arquivos.length ? arquivos.join(" + ") : "Cadastro manual", planos: planos.filter((p) => p.nome.trim()) } });
-      toast.success(`${r.total} planos de SP ativos.`);
+      toast.success(`${r.total} planos ativos.`);
       setPlanos(null);
       setArquivos([]);
       void qc.invalidateQueries();
@@ -317,7 +317,7 @@ function MapaOfertas() {
             ))}
           </div>
           <Button className="h-12 w-full text-base" onClick={() => void confirmar()} disabled={salvando}>
-            {salvando ? <Loader2 className="size-4 animate-spin" /> : "SALVAR PLANOS DE SP"}
+            {salvando ? <Loader2 className="size-4 animate-spin" /> : "SALVAR PLANOS"}
           </Button>
         </div>
       )}
