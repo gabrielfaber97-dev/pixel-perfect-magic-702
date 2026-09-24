@@ -166,6 +166,8 @@ const planoSchema = z.object({
   categoria: z.string().nullable().optional(),
   preco: z.number().nullable().optional(),
   preco_nao_fidelizado: z.number().nullable().optional(),
+  preco_gross_migra: z.number().nullable().optional(),
+  preco_portabilidade: z.number().nullable().optional(),
   preco_por_pessoa: z.number().nullable().optional(),
   gb: z.string().nullable().optional(),
   bonus: z.string().nullable().optional(),
@@ -179,9 +181,14 @@ export type PlanoExtraido = z.infer<typeof planoSchema>;
 const PROMPT = `Você é um digitador. Transcreva TODOS os planos/ofertas que aparecem nestas páginas do PDF, sem exceção.
 REGRAS OBRIGATÓRIAS:
 - NÃO aplique nenhum filtro: não descarte nada por região, estado, UF, DDD, cidade, canal, vigência ou qualquer outro critério. Se a página não menciona região, o plano ENTRA na lista.
-- Cada linha/coluna de preço diferente (ex.: fidelizado x não fidelizado, variações de GB, titular x dependente, portabilidade x nova linha) deve virar um item.
+- UM item por plano (pelo NOME do plano). As variações de preço do MESMO plano ficam nos campos do mesmo item, não viram itens separados:
+  - preco_nao_fidelizado: preço sem fidelidade;
+  - preco_gross_migra: preço fidelizado para GROSS (linha nova) e MIGRA (migração);
+  - preco_portabilidade: preço fidelizado para PORTABILIDADE;
+  - preco: preço fidelizado principal (se houver só um preço fidelizado, use-o aqui e também em preco_gross_migra).
+- Planos com franquias (GB) diferentes são planos diferentes e devem ter nomes diferentes (inclua o GB no nome se necessário).
 - Inclua planos móveis (Controle, Pós, Black, Família), fibra/ultrafibra, TIM Live, fixo e combos.
-Para cada plano devolva: nome, categoria, preco (número, mensal fidelizado, ex.: 199.99), preco_nao_fidelizado, preco_por_pessoa, gb, bonus, beneficios, foco_oferta, movimentacao, observacao.
+Para cada plano devolva: nome, categoria, preco (número, ex.: 199.99), preco_nao_fidelizado, preco_gross_migra, preco_portabilidade, preco_por_pessoa, gb, bonus, beneficios, foco_oferta, movimentacao, observacao.
 Se um valor não estiver legível use null, nunca invente. Responda só com JSON: {"planos":[...]}`;
 
 const num = (v: unknown) => {
@@ -200,6 +207,8 @@ function normalizarPlano(o: any): PlanoExtraido | null {
     categoria: txt(o.categoria),
     preco: num(o.preco),
     preco_nao_fidelizado: num(o.preco_nao_fidelizado),
+    preco_gross_migra: num(o.preco_gross_migra),
+    preco_portabilidade: num(o.preco_portabilidade),
     preco_por_pessoa: num(o.preco_por_pessoa),
     gb: txt(o.gb),
     bonus: txt(o.bonus),
@@ -274,6 +283,8 @@ export const salvarPlanosSP = createServerFn({ method: "POST" })
       categoria: p.categoria ?? null,
       preco: p.preco ?? null,
       preco_nao_fidelizado: p.preco_nao_fidelizado ?? null,
+      preco_gross_migra: p.preco_gross_migra ?? null,
+      preco_portabilidade: p.preco_portabilidade ?? null,
       preco_por_pessoa: p.preco_por_pessoa ?? null,
       gb: p.gb ?? null,
       bonus: p.bonus ?? null,
