@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { lembretesPendentes } from "@/lib/followup";
 import {
+  BellRing,
   Calculator,
   FileText,
   Flame,
@@ -42,6 +44,7 @@ function Inicio() {
   const { data: atendimentos } = useAtendimentos({ treinamento: false, consultorId: sessao?.userId });
 
   const emAberto = atendimentos?.find((a) => a.status === "EM ATENDIMENTO");
+  const lembretes = lembretesPendentes(atendimentos);
 
   async function iniciar() {
     if (!sessao) return;
@@ -65,6 +68,13 @@ function Inicio() {
       <Button onClick={iniciar} disabled={criar.isPending} className="h-20 w-full rounded-2xl text-lg font-bold">
         <Flame className="size-6" /> INICIAR ATENDIMENTO
       </Button>
+
+      {lembretes.length > 0 && (
+        <Link to="/clientes" className="card-grande flex items-center gap-3 border-primary p-4 text-sm font-semibold">
+          <BellRing className="size-5 text-primary" />
+          Você tem {lembretes.length} cliente{lembretes.length > 1 ? "s" : ""} para mandar WhatsApp hoje
+        </Link>
+      )}
 
       {emAberto && (
         <Link
