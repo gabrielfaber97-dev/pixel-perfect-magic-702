@@ -98,7 +98,7 @@ function Admin() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <h1 className="text-2xl font-bold">Administração</h1>
-      <Tabs defaultValue="config">
+      <Tabs defaultValue="atualizacoes">
         <TabsList className="flex w-full flex-wrap justify-start">
           <TabsTrigger value="atualizacoes">Atualizações</TabsTrigger>
           <TabsTrigger value="config">Configurações</TabsTrigger>
