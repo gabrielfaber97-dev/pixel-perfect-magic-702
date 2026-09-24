@@ -37,7 +37,7 @@ function TabelaPrecos() {
   const qc = useQueryClient();
   const aplicar = useServerFn(aplicarTabelaPrecos);
   const reativar = useServerFn(reativarTabelaPrecos);
-  const [arquivos, setArquivos] = useState<string[]>([]);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const [lida, setLida] = useState<TabelaLida | null>(null);
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
