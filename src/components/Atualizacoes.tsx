@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { lerTabelaPrecos, type TabelaLida } from "@/lib/tabela-precos";
 import {
   aplicarTabelaPrecos,
+  desativarMapa,
+  desativarTabelaPrecos,
   extrairPlanosPdf,
   reativarMapa,
   reativarTabelaPrecos,
@@ -37,6 +39,7 @@ function TabelaPrecos() {
   const qc = useQueryClient();
   const aplicar = useServerFn(aplicarTabelaPrecos);
   const reativar = useServerFn(reativarTabelaPrecos);
+  const desativarTab = useServerFn(desativarTabelaPrecos);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [lida, setLida] = useState<TabelaLida | null>(null);
   const [lendo, setLendo] = useState(false);
@@ -158,6 +161,11 @@ function TabelaPrecos() {
           toast.success("Versão reativada.");
           void qc.invalidateQueries();
         }}
+        onDesativar={async () => {
+          await desativarTab({});
+          toast.success("Tabela de preços desativada.");
+          void qc.invalidateQueries();
+        }}
       />
     </section>
   );
@@ -168,6 +176,7 @@ function MapaOfertas() {
   const extrair = useServerFn(extrairPlanosPdf);
   const salvar = useServerFn(salvarPlanosSP);
   const reativar = useServerFn(reativarMapa);
+  const desativarMap = useServerFn(desativarMapa);
   const [arquivos, setArquivos] = useState<string[]>([]);
   const [planos, setPlanos] = useState<PlanoExtraido[] | null>(null);
   const [progresso, setProgresso] = useState<string | null>(null);
@@ -349,6 +358,11 @@ function MapaOfertas() {
           toast.success("Mapa reativado.");
           void qc.invalidateQueries();
         }}
+        onDesativar={async () => {
+          await desativarMap({});
+          toast.success("Tabela de planos desativada.");
+          void qc.invalidateQueries();
+        }}
       />
     </section>
   );
@@ -366,9 +380,11 @@ function Resumo({ t, v }: { t: string; v: string }) {
 function Historico({
   itens,
   onReativar,
+  onDesativar,
 }: {
   itens: { id: string; ativa: boolean; titulo: string; sub: string }[];
   onReativar: (id: string) => Promise<void>;
+  onDesativar: () => Promise<void>;
 }) {
   const [ocupado, setOcupado] = useState<string | null>(null);
   if (!itens.length) return null;
@@ -385,7 +401,27 @@ function Historico({
               <p className="text-xs text-muted-foreground">{v.sub}</p>
             </div>
             {v.ativa ? (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">ATIVA</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">ATIVA</span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={!!ocupado}
+                  onClick={async () => {
+                    if (!window.confirm("Desativar esta tabela? Os preços/planos dela deixam de aparecer no sistema.")) return;
+                    setOcupado(v.id);
+                    try {
+                      await onDesativar();
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Erro");
+                    } finally {
+                      setOcupado(null);
+                    }
+                  }}
+                >
+                  {ocupado === v.id ? <Loader2 className="size-4 animate-spin" /> : "Desativar"}
+                </Button>
+              </div>
             ) : (
               <Button
                 size="sm"

@@ -307,3 +307,26 @@ export const reativarMapa = createServerFn({ method: "POST" })
     await sb.from("offer_map_versions").update({ ativa: true }).eq("id", data.id);
     return { ok: true };
   });
+
+export const desativarTabelaPrecos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    await sb.from("price_table_versions").update({ ativa: false }).eq("ativa", true);
+    await sb.from("devices").update({ ativo: false }).not("price_version_id", "is", null);
+    await sb.from("accessories").update({ ativo: false }).not("codigo", "is", null);
+    await sb.from("audit_logs").insert({ user_id: context.userId, tabela: "price_table_versions", campo: "desativacao", valor_novo: "tabela desativada" });
+    return { ok: true };
+  });
+
+export const desativarMapa = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    await sb.from("offer_map_versions").update({ ativa: false }).eq("ativa", true);
+    await sb.from("plans").update({ status: "INATIVO" }).not("offer_map_version_id", "is", null);
+    await sb.from("audit_logs").insert({ user_id: context.userId, tabela: "offer_map_versions", campo: "desativacao", valor_novo: "mapa desativado" });
+    return { ok: true };
+  });
