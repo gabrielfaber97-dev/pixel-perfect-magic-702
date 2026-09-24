@@ -190,36 +190,52 @@ function MapaOfertas() {
   });
 
   async function processarVarios(lista: File[]) {
-    for (const f of lista) await processar(f);
-  }
-
-  async function processar(f: File) {
-    setArquivos((a) => [...a, f.name]);
+    setArquivos((a) => [...a, ...lista.map((f) => f.name)]);
     try {
-      const origem = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
-      const total = origem.getPageCount();
-      const bloco = 3;
-      const todos: PlanoExtraido[] = [];
-      for (let ini = 0; ini < total; ini += bloco) {
-        const fim = Math.min(total, ini + bloco);
-        setProgresso(`${f.name}: lendo páginas ${ini + 1}–${fim} de ${total}…`);
-        const doc = await PDFDocument.create();
-        const pags = await doc.copyPages(origem, Array.from({ length: fim - ini }, (_, i) => ini + i));
-        pags.forEach((p) => doc.addPage(p));
-        const bytes = await doc.save();
-        let bin = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        const r = await extrair({ data: { pdfBase64: btoa(bin), paginas: `${ini + 1}-${fim}` } });
-        if (r.erro) toast.warning(r.erro);
-        todos.push(...r.planos);
+      const tarefas: { nome: string; pag: number; b64: string }[] = [];
+      for (const f of lista) {
+        const origem = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+        for (let i = 0; i < origem.getPageCount(); i++) {
+          const doc = await PDFDocument.create();
+          const [pg] = await doc.copyPages(origem, [i]);
+          doc.addPage(pg!);
+          const bytes = await doc.save();
+          let bin = "";
+          for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
+          tarefas.push({ nome: f.name, pag: i + 1, b64: btoa(bin) });
+        }
       }
+      let feitas = 0;
+      setProgresso(`Lendo ${tarefas.length} páginas… 0 de ${tarefas.length}`);
+      const todos: PlanoExtraido[] = [];
+      let fila = 0;
+      const trabalhador = async () => {
+        while (fila < tarefas.length) {
+          const t = tarefas[fila++]!;
+          let r: { planos: PlanoExtraido[]; erro: string | null } = { planos: [], erro: null };
+          for (let tentativa = 0; tentativa < 2; tentativa++) {
+            try {
+              r = await extrair({ data: { pdfBase64: t.b64, paginas: String(t.pag) } });
+              if (!r.erro) break;
+            } catch (e) {
+              r = { planos: [], erro: e instanceof Error ? e.message : "falha" };
+            }
+          }
+          if (r.erro) toast.warning(`${t.nome}, página ${t.pag}: ${r.erro}`);
+          todos.push(...r.planos);
+          feitas++;
+          setProgresso(`Lendo ${tarefas.length} páginas… ${feitas} de ${tarefas.length} (${todos.length} planos encontrados)`);
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, trabalhador));
       const unicos = new Map<string, PlanoExtraido>();
       for (const p of [...(planosRef.current ?? []), ...todos]) {
-        const k = `${p.nome.toUpperCase().trim()}|${p.preco ?? ""}`;
+        const k = [p.nome, p.preco, p.preco_nao_fidelizado, p.preco_por_pessoa, p.gb, p.movimentacao].map((x) => String(x ?? "").toUpperCase().trim()).join("|");
         if (!unicos.has(k)) unicos.set(k, p);
       }
       planosRef.current = Array.from(unicos.values());
       setPlanos(planosRef.current);
+      toast.success(`${todos.length} planos lidos. Confira a lista e clique em SALVAR PLANOS.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível ler o PDF.");
     } finally {
@@ -267,7 +283,7 @@ function MapaOfertas() {
         <div>
           <h2 className="text-lg font-bold">Mapa de planos e focos de oferta (PDF)</h2>
           <p className="text-sm text-muted-foreground">
-            Envie um ou vários PDFs (a IA extrai só os planos de São Paulo) e/ou cadastre planos à mão. Tudo entra
+            Envie um ou vários PDFs (a IA copia todos os planos do arquivo) e/ou cadastre planos à mão. Tudo entra
             na mesma lista para você conferir antes de salvar.
           </p>
         </div>
