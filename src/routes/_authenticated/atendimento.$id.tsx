@@ -123,13 +123,24 @@ function Ficha() {
     salvar({ rocha: { ...(ficha!.rocha ?? {}), [`${grupo}:${texto}`]: valor } });
   }
 
-  function finalizar(status: string) {
+  function finalizar(status: string, extra: Record<string, unknown> = {}) {
     salvar({
+      ...extra,
       status,
       total_plano: totais.totalPlano,
       total_produtos: totais.totalProdutos,
       finalizado_em: status === "EM ATENDIMENTO" ? null : new Date().toISOString(),
     });
+    if (status === "VENDA") {
+      setParabens(true);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      return;
+    }
+    if (status === "NÃO FECHOU") {
+      toast.success("Cliente salvo. Vamos te lembrar de mandar WhatsApp em 1, 2 e 3 dias.");
+      navigate({ to: "/clientes" });
+      return;
+    }
     toast.success(`Atendimento marcado como ${status}.`);
     if (status !== "EM ATENDIMENTO") navigate({ to: "/atendimentos" });
   }
@@ -493,9 +504,20 @@ function Ficha() {
               onMudar={(v) => marcarChecklist("fidelizar", item, v)}
             />
           ))}
-          <Button className="mt-4 h-12 w-full" onClick={() => finalizar(ficha.status === "EM ATENDIMENTO" ? "PROPOSTA" : ficha.status)}>
-            <CheckCircle2 className="size-5" /> FINALIZAR ATENDIMENTO
-          </Button>
+          <FechamentoFinal ficha={ficha} salvar={salvar} finalizar={finalizar} motivos={motivosNaoFechou} />
+        </Secao>
+      )}
+
+      {parabens && (
+        <Secao titulo="🎉 Parabéns pela venda!">
+          <p className="text-sm">
+            Excelente trabalho! Os dados de <b>{ficha.cliente_nome}</b> foram salvos na sua lista de clientes para
+            você mandar uma mensagem daqui a um ano.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Button onClick={() => navigate({ to: "/clientes" })}>Ver meus clientes</Button>
+            <Button variant="outline" onClick={() => navigate({ to: "/inicio" })}>Voltar ao início</Button>
+          </div>
         </Secao>
       )}
 
