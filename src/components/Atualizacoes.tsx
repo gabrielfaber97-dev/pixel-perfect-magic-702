@@ -39,6 +39,7 @@ function TabelaPrecos() {
   const qc = useQueryClient();
   const aplicar = useServerFn(aplicarTabelaPrecos);
   const reativar = useServerFn(reativarTabelaPrecos);
+  const desativarTab = useServerFn(desativarTabelaPrecos);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [lida, setLida] = useState<TabelaLida | null>(null);
   const [lendo, setLendo] = useState(false);
@@ -160,6 +161,11 @@ function TabelaPrecos() {
           toast.success("Versão reativada.");
           void qc.invalidateQueries();
         }}
+        onDesativar={async () => {
+          await desativarTab({});
+          toast.success("Tabela de preços desativada.");
+          void qc.invalidateQueries();
+        }}
       />
     </section>
   );
@@ -170,6 +176,7 @@ function MapaOfertas() {
   const extrair = useServerFn(extrairPlanosPdf);
   const salvar = useServerFn(salvarPlanosSP);
   const reativar = useServerFn(reativarMapa);
+  const desativarMap = useServerFn(desativarMapa);
   const [arquivos, setArquivos] = useState<string[]>([]);
   const [planos, setPlanos] = useState<PlanoExtraido[] | null>(null);
   const [progresso, setProgresso] = useState<string | null>(null);
@@ -349,6 +356,11 @@ function MapaOfertas() {
         onReativar={async (id) => {
           await reativar({ data: { id } });
           toast.success("Mapa reativado.");
+          void qc.invalidateQueries();
+        }}
+        onDesativar={async () => {
+          await desativarMap({});
+          toast.success("Tabela de planos desativada.");
           void qc.invalidateQueries();
         }}
       />
