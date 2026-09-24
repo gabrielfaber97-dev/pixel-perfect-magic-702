@@ -99,16 +99,3 @@ export const entrarSemPin = createServerFn({ method: "POST" })
     if (error || !link?.properties?.hashed_token) return { ok: false as const, mensagem: "Não foi possível entrar." };
     return { ok: true as const, tokenHash: link.properties.hashed_token };
   });
-
-export const criarGabrielTemp = createServerFn({ method: "POST" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.auth.admin.createUser({
-    email: "gabriel@rochasales.local",
-    password: crypto.randomUUID(),
-    email_confirm: true,
-    user_metadata: { nome: "Gabriel" },
-  });
-  if (error) throw new Error(error.message);
-  await supabaseAdmin.from("profiles").update({ nome: "Gabriel", email: "gabriel@rochasales.local" }).eq("id", data.user.id);
-  return { id: data.user.id };
-});
