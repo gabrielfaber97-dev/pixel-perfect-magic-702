@@ -71,7 +71,7 @@ function TabelaPrecos() {
     if (!lida || !arquivo) return;
     setSalvando(true);
     try {
-      const r = await aplicar({ data: { arquivo: arquivos.length ? arquivos.join(" + ") : "Cadastro manual", ...lida } });
+      const r = await aplicar({ data: { arquivo: arquivo.name, ...lida } });
       toast.success(`Tabela ativa: ${r.novos} novos, ${r.alterados} com preço alterado, ${r.retirados} retirados.`);
       setLida(null);
       setArquivo(null);
