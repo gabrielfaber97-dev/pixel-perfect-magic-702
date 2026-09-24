@@ -88,7 +88,7 @@ export function useSalvarConfiguracao() {
     mutationFn: async ({ key, value }: { key: string; value: Record<string, unknown> }) => {
       const { error } = await supabase
         .from("app_settings")
-        .update({ value, updated_at: new Date().toISOString() })
+        .update({ value: value as never, updated_at: new Date().toISOString() })
         .eq("key", key);
       if (error) throw error;
     },
@@ -114,7 +114,7 @@ export function useCatalogo<T = Record<string, unknown>>(
 export function useSalvarRegistro(tabela: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, valores }: { id?: string; valores: Record<string, unknown> }) => {
+    mutationFn: async ({ id, valores }: { id?: string | undefined; valores: Record<string, unknown> }) => {
       if (id) {
         const { error } = await supabase.from(tabela as never).update(valores as never).eq("id", id);
         if (error) throw error;
@@ -187,7 +187,10 @@ export function useAtendimento(id: string) {
   });
 }
 
-export function useAtendimentos(opcoes?: { treinamento?: boolean; consultorId?: string }) {
+export function useAtendimentos(opcoes?: {
+  treinamento?: boolean | undefined;
+  consultorId?: string | undefined;
+}) {
   return useQuery({
     queryKey: ["atendimentos", opcoes],
     queryFn: async () => {

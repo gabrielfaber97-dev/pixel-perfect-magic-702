@@ -35,12 +35,15 @@ function Perfil() {
 
   async function salvarPerfil() {
     if (!sessao) return;
-    const valores: Record<string, unknown> = {};
-    if (nome) valores["nome"] = nome;
-    if (storeId) valores["store_id"] = storeId;
+    const valores: { nome?: string; store_id?: string } = {};
+    if (nome) valores.nome = nome;
+    if (storeId) valores.store_id = storeId;
     if (Object.keys(valores).length === 0) return;
     const { error } = await supabase.from("profiles").update(valores).eq("id", sessao.userId);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Perfil atualizado.");
     qc.invalidateQueries({ queryKey: ["sessao"] });
   }
