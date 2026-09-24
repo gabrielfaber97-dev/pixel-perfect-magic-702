@@ -29,6 +29,13 @@
       "when": 1790288084854,
       "tag": "0003_central_atualizacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790289359719,
+      "tag": "0004_contatos_whatsapp",
+      "breakpoints": true
     }
   ]
 }
