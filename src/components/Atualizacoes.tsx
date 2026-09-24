@@ -198,7 +198,7 @@ function MapaOfertas() {
     try {
       const origem = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
       const total = origem.getPageCount();
-      const bloco = 6;
+      const bloco = 3;
       const todos: PlanoExtraido[] = [];
       for (let ini = 0; ini < total; ini += bloco) {
         const fim = Math.min(total, ini + bloco);

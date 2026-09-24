@@ -47,7 +47,6 @@ function Planos() {
 
   const lista = (planos ?? [])
     .filter((p) => p.status === "ATIVO")
-    .filter((p) => !p.regiao || p.regiao.toUpperCase() === regiao.toUpperCase() || p.regiao.toUpperCase() === "NACIONAL")
     .filter((p) => `${p.nome} ${p.categoria ?? ""}`.toLowerCase().includes(busca.toLowerCase()));
 
   return (
