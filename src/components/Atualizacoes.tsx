@@ -238,9 +238,23 @@ function MapaOfertas() {
       };
       await Promise.all(Array.from({ length: 4 }, trabalhador));
       const unicos = new Map<string, PlanoExtraido>();
-      for (const p of [...(planosRef.current ?? []), ...todos]) {
-        const k = [p.nome, p.preco, p.preco_nao_fidelizado, p.preco_por_pessoa, p.gb, p.movimentacao].map((x) => String(x ?? "").toUpperCase().trim()).join("|");
-        if (!unicos.has(k)) unicos.set(k, p);
+      for (const p0 of [...(planosRef.current ?? []), ...todos]) {
+        const p = { ...p0 };
+        const mov = String(p.movimentacao ?? "").toUpperCase();
+        if (p.preco != null) {
+          if (mov.includes("PORTA") && p.preco_portabilidade == null) p.preco_portabilidade = p.preco;
+          else if ((mov.includes("GROSS") || mov.includes("MIGRA") || mov.includes("NOVA")) && p.preco_gross_migra == null) p.preco_gross_migra = p.preco;
+        }
+        const k = String(p.nome ?? "").toUpperCase().replace(/\s+/g, " ").trim();
+        const atual = unicos.get(k);
+        if (!atual) {
+          unicos.set(k, p);
+          continue;
+        }
+        const m: any = { ...atual };
+        for (const [c, v] of Object.entries(p)) if (m[c] == null && v != null) m[c] = v;
+        if (m.movimentacao !== p.movimentacao) m.movimentacao = null;
+        unicos.set(k, m);
       }
       planosRef.current = Array.from(unicos.values());
       setPlanos(planosRef.current);
@@ -259,7 +273,7 @@ function MapaOfertas() {
           ? p
           : {
               ...p,
-              [campo]: ["preco", "preco_nao_fidelizado", "preco_por_pessoa"].includes(campo)
+              [campo]: ["preco", "preco_nao_fidelizado", "preco_gross_migra", "preco_portabilidade", "preco_por_pessoa"].includes(campo)
                 ? valor === ""
                   ? null
                   : Number(valor.replace(",", "."))
@@ -312,7 +326,7 @@ function MapaOfertas() {
         />
         <Button
           variant="outline"
-          onClick={() => setPlanos((ps) => [{ nome: "", preco: null, preco_nao_fidelizado: null, gb: null, foco_oferta: null, beneficios: null } as unknown as PlanoExtraido, ...(ps ?? [])])}
+          onClick={() => setPlanos((ps) => [{ nome: "", preco: null, preco_nao_fidelizado: null, preco_gross_migra: null, preco_portabilidade: null, gb: null, foco_oferta: null, beneficios: null } as unknown as PlanoExtraido, ...(ps ?? [])])}
         >
           <Plus className="size-4" /> Adicionar plano manual
         </Button>
@@ -328,11 +342,12 @@ function MapaOfertas() {
           <p className="text-sm font-semibold">{planos.length} planos na lista — revise:</p>
           <div className="max-h-[28rem] space-y-2 overflow-auto">
             {planos.map((p, i) => (
-              <div key={i} className="grid gap-2 rounded-xl border bg-background p-3 sm:grid-cols-6">
+              <div key={i} className="grid gap-2 rounded-xl border bg-background p-3 sm:grid-cols-7">
                 <Input className="sm:col-span-2" value={p.nome} onChange={(e) => editar(i, "nome", e.target.value)} placeholder="Nome" />
-                <Input value={p.preco ?? ""} onChange={(e) => editar(i, "preco", e.target.value)} placeholder="Fidelizado R$" />
-                <Input value={p.preco_nao_fidelizado ?? ""} onChange={(e) => editar(i, "preco_nao_fidelizado", e.target.value)} placeholder="Não fidel. R$" />
                 <Input value={p.gb ?? ""} onChange={(e) => editar(i, "gb", e.target.value)} placeholder="GB" />
+                <Input value={p.preco_nao_fidelizado ?? ""} onChange={(e) => editar(i, "preco_nao_fidelizado", e.target.value)} placeholder="Não fidel. R$" />
+                <Input value={p.preco_gross_migra ?? p.preco ?? ""} onChange={(e) => editar(i, "preco_gross_migra", e.target.value)} placeholder="Gross/Migra R$" />
+                <Input value={p.preco_portabilidade ?? ""} onChange={(e) => editar(i, "preco_portabilidade", e.target.value)} placeholder="Portabilidade R$" />
                 <Button variant="ghost" size="icon" onClick={() => setPlanos((ps) => ps!.filter((_, j) => j !== i))}>
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
