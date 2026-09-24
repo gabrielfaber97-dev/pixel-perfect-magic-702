@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { lerTabelaPrecos, type TabelaLida } from "@/lib/tabela-precos";
 import {
   aplicarTabelaPrecos,
+  desativarMapa,
+  desativarTabelaPrecos,
   extrairPlanosPdf,
   reativarMapa,
   reativarTabelaPrecos,
@@ -366,9 +368,11 @@ function Resumo({ t, v }: { t: string; v: string }) {
 function Historico({
   itens,
   onReativar,
+  onDesativar,
 }: {
   itens: { id: string; ativa: boolean; titulo: string; sub: string }[];
   onReativar: (id: string) => Promise<void>;
+  onDesativar: () => Promise<void>;
 }) {
   const [ocupado, setOcupado] = useState<string | null>(null);
   if (!itens.length) return null;
@@ -385,7 +389,27 @@ function Historico({
               <p className="text-xs text-muted-foreground">{v.sub}</p>
             </div>
             {v.ativa ? (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">ATIVA</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">ATIVA</span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={!!ocupado}
+                  onClick={async () => {
+                    if (!window.confirm("Desativar esta tabela? Os preços/planos dela deixam de aparecer no sistema.")) return;
+                    setOcupado(v.id);
+                    try {
+                      await onDesativar();
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Erro");
+                    } finally {
+                      setOcupado(null);
+                    }
+                  }}
+                >
+                  {ocupado === v.id ? <Loader2 className="size-4 animate-spin" /> : "Desativar"}
+                </Button>
+              </div>
             ) : (
               <Button
                 size="sm"
