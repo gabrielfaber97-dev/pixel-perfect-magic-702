@@ -1,0 +1,1 @@
+ALTER TABLE public.plans ADD COLUMN IF NOT EXISTS preco_gross_migra numeric, ADD COLUMN IF NOT EXISTS preco_portabilidade numeric;

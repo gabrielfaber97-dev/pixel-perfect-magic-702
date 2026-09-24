@@ -36,6 +36,13 @@
       "when": 1790289359719,
       "tag": "0004_contatos_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790293439101,
+      "tag": "0005_plan_price_variants",
+      "breakpoints": true
     }
   ]
 }

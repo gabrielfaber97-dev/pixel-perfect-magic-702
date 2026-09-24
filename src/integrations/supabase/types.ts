@@ -579,8 +579,10 @@ export type Database = {
           offer_map_version_id: string | null
           pacote_internacional: string | null
           preco: number | null
+          preco_gross_migra: number | null
           preco_nao_fidelizado: number | null
           preco_por_pessoa: number | null
+          preco_portabilidade: number | null
           redes_sociais: string | null
           regiao: string | null
           roaming: string | null
@@ -608,8 +610,10 @@ export type Database = {
           offer_map_version_id?: string | null
           pacote_internacional?: string | null
           preco?: number | null
+          preco_gross_migra?: number | null
           preco_nao_fidelizado?: number | null
           preco_por_pessoa?: number | null
+          preco_portabilidade?: number | null
           redes_sociais?: string | null
           regiao?: string | null
           roaming?: string | null
@@ -637,8 +641,10 @@ export type Database = {
           offer_map_version_id?: string | null
           pacote_internacional?: string | null
           preco?: number | null
+          preco_gross_migra?: number | null
           preco_nao_fidelizado?: number | null
           preco_por_pessoa?: number | null
+          preco_portabilidade?: number | null
           redes_sociais?: string | null
           regiao?: string | null
           roaming?: string | null
