@@ -1,3 +1,4 @@
+import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -110,7 +111,7 @@ function Ficha() {
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando ficha…</p>;
   if (!ficha) return <p className="text-sm text-destructive">Ficha não encontrada.</p>;
 
-  const precoAparelhoBase = ficha.preco_aparelho ?? aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null;
+  const precoAparelhoBase = ficha.preco_aparelho ?? (plano ? precoParaPlano(aparelho?.precos_planos, plano.nome)?.preco : undefined) ?? aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null;
 
   function alternarItem(campo: "servicos" | "acessorios", item: Item) {
     const atuais = (ficha![campo] ?? []) as Item[];
@@ -312,7 +313,7 @@ function Ficha() {
                   const d = aparelhos?.find((x) => x.id === v);
                   salvar({
                     device_id: v || null,
-                    preco_aparelho: d ? (d.preco_com_plano ?? d.preco_avulso ?? null) : null,
+                    preco_aparelho: d ? ((plano ? precoParaPlano(d.precos_planos, plano.nome)?.preco : undefined) ?? d.preco_com_plano ?? d.preco_avulso ?? null) : null,
                   });
                 }}
                 opcoes={(aparelhos ?? []).map((d) => ({
