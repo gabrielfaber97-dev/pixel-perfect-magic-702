@@ -366,14 +366,23 @@ function Equipe() {
   async function definirPapel(userId: string, papel: Papel) {
     await supabase.from("user_roles").delete().eq("user_id", userId);
     const { error } = await supabase.from("user_roles").insert({ user_id: userId, role: papel });
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setPapeis({ ...papeis, [userId]: [papel] });
     toast.success("Perfil de acesso atualizado.");
   }
 
-  async function atualizarPerfil(userId: string, valores: Record<string, unknown>) {
+  async function atualizarPerfil(
+    userId: string,
+    valores: { store_id?: string | null; ativo?: boolean },
+  ) {
     const { error } = await supabase.from("profiles").update(valores).eq("id", userId);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     qc.invalidateQueries({ queryKey: ["catalogo", "profiles"] });
     toast.success("Consultor atualizado.");
   }
