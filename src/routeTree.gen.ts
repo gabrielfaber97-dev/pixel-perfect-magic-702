@@ -22,6 +22,7 @@ import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedSimularRouteImport } from './routes/_authenticated/simular'
 import { Route as AuthenticatedTreinamentoRouteImport } from './routes/_authenticated/treinamento'
+import { Route as ApiTempGabrielRouteImport } from './routes/api/temp-gabriel'
 import { Route as AuthenticatedAtendimentoIdRouteImport } from './routes/_authenticated/atendimento.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -90,6 +91,11 @@ const AuthenticatedTreinamentoRoute =
     path: '/treinamento',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiTempGabrielRoute = ApiTempGabrielRouteImport.update({
+  id: '/api/temp-gabriel',
+  path: '/api/temp-gabriel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAtendimentoIdRoute =
   AuthenticatedAtendimentoIdRouteImport.update({
     id: '/atendimento/$id',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/simular': typeof AuthenticatedSimularRoute
   '/treinamento': typeof AuthenticatedTreinamentoRoute
+  '/api/temp-gabriel': typeof ApiTempGabrielRoute
   '/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRoutesByTo {
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/simular': typeof AuthenticatedSimularRoute
   '/treinamento': typeof AuthenticatedTreinamentoRoute
+  '/api/temp-gabriel': typeof ApiTempGabrielRoute
   '/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRoutesById {
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/simular': typeof AuthenticatedSimularRoute
   '/_authenticated/treinamento': typeof AuthenticatedTreinamentoRoute
+  '/api/temp-gabriel': typeof ApiTempGabrielRoute
   '/_authenticated/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRouteTypes {
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/simular'
     | '/treinamento'
+    | '/api/temp-gabriel'
     | '/atendimento/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/simular'
     | '/treinamento'
+    | '/api/temp-gabriel'
     | '/atendimento/$id'
   id:
     | '__root__'
@@ -190,12 +201,14 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/simular'
     | '/_authenticated/treinamento'
+    | '/api/temp-gabriel'
     | '/_authenticated/atendimento/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ApiTempGabrielRoute: typeof ApiTempGabrielRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTreinamentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/temp-gabriel': {
+      id: '/api/temp-gabriel'
+      path: '/api/temp-gabriel'
+      fullPath: '/api/temp-gabriel'
+      preLoaderRoute: typeof ApiTempGabrielRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/atendimento/$id': {
       id: '/_authenticated/atendimento/$id'
       path: '/atendimento/$id'
@@ -337,6 +357,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ApiTempGabrielRoute: ApiTempGabrielRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
