@@ -1,0 +1,281 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+type Ctx = { supabase: any; userId: string };
+
+async function exigirAdmin(ctx: Ctx) {
+  const { data } = await ctx.supabase.rpc("is_admin", { _user_id: ctx.userId });
+  if (!data) throw new Error("Apenas administradores podem atualizar as tabelas.");
+}
+
+const precosSchema = z.record(z.string(), z.number());
+const aparelhoSchema = z.object({
+  codigo: z.string(),
+  categoria_mkt: z.string().nullable(),
+  descricao: z.string(),
+  descricao_sap: z.string().nullable(),
+  marca: z.string(),
+  modelo: z.string(),
+  memoria: z.string().nullable(),
+  cor: z.string().nullable(),
+  preco_pre: z.number().nullable(),
+  preco_base: z.number().nullable(),
+  precos_planos: precosSchema,
+  precos_trade_in: precosSchema,
+  data_fim_oferta: z.string().nullable(),
+  tecnologia: z.string().nullable(),
+  seguro_completo: z.number().nullable(),
+  seguro_roubo_furto: z.number().nullable(),
+  seguro_quebra: z.number().nullable(),
+});
+const acessorioSchema = z.object({
+  codigo: z.string(),
+  categoria: z.string().nullable(),
+  nome: z.string(),
+  preco: z.number().nullable(),
+  precos_planos: precosSchema,
+  data_fim_oferta: z.string().nullable(),
+});
+const tabelaSchema = z.object({
+  arquivo: z.string(),
+  dataInicio: z.string().nullable(),
+  aparelhos: z.array(aparelhoSchema),
+  acessorios: z.array(acessorioSchema),
+  referencia: z.record(z.string(), z.array(z.array(z.string()))),
+});
+type Tabela = z.infer<typeof tabelaSchema>;
+
+function menorPreco(p: Record<string, number>) {
+  const e = Object.entries(p).sort((a, b) => a[1] - b[1])[0];
+  return e ? { preco: e[1], plano: e[0] } : null;
+}
+
+async function aplicar(ctx: Ctx, t: Pick<Tabela, "aparelhos" | "acessorios">, versaoId: string) {
+  const sb = ctx.supabase;
+  const linhas = t.aparelhos.map((a) => {
+    const m = menorPreco(a.precos_planos);
+    return {
+      codigo: a.codigo,
+      categoria_mkt: a.categoria_mkt,
+      descricao_sap: a.descricao_sap,
+      marca: a.marca,
+      modelo: a.modelo,
+      memoria: a.memoria,
+      cor: a.cor,
+      sku: a.codigo,
+      preco_pre: a.preco_pre,
+      preco_base: a.preco_base,
+      preco_avulso: a.preco_pre,
+      preco_com_plano: m?.preco ?? null,
+      plano_referencia: m ? `a partir de (${m.plano})` : null,
+      precos_planos: a.precos_planos,
+      precos_trade_in: a.precos_trade_in,
+      data_fim_oferta: a.data_fim_oferta,
+      tecnologia: a.tecnologia,
+      seguro_completo: a.seguro_completo,
+      seguro_roubo_furto: a.seguro_roubo_furto,
+      seguro_quebra: a.seguro_quebra,
+      ativo: true,
+      price_version_id: versaoId,
+    };
+  });
+  for (let i = 0; i < linhas.length; i += 200) {
+    const { error } = await sb.from("devices").upsert(linhas.slice(i, i + 200), { onConflict: "codigo" });
+    if (error) throw new Error("Erro ao gravar aparelhos: " + error.message);
+  }
+  const codigos = t.aparelhos.map((a) => a.codigo);
+  const { data: existentes } = await sb.from("devices").select("id, codigo").not("codigo", "is", null);
+  const retirar = (existentes ?? []).filter((d: any) => !codigos.includes(d.codigo)).map((d: any) => d.id);
+  if (retirar.length) await sb.from("devices").update({ ativo: false }).in("id", retirar);
+
+  const aces = t.acessorios.map((a) => ({
+    codigo: a.codigo,
+    categoria: a.categoria,
+    nome: a.nome,
+    sku: a.codigo,
+    preco: a.preco,
+    precos_planos: a.precos_planos,
+    data_fim_oferta: a.data_fim_oferta,
+    ativo: true,
+  }));
+  for (let i = 0; i < aces.length; i += 200) {
+    const { error } = await sb.from("accessories").upsert(aces.slice(i, i + 200), { onConflict: "codigo" });
+    if (error) throw new Error("Erro ao gravar acessórios: " + error.message);
+  }
+  const codA = t.acessorios.map((a) => a.codigo);
+  const { data: exA } = await sb.from("accessories").select("id, codigo").not("codigo", "is", null);
+  const retA = (exA ?? []).filter((d: any) => !codA.includes(d.codigo)).map((d: any) => d.id);
+  if (retA.length) await sb.from("accessories").update({ ativo: false }).in("id", retA);
+  return { retirados: retirar.length };
+}
+
+export const aplicarTabelaPrecos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => tabelaSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    const { data: antes } = await sb.from("devices").select("codigo, precos_planos").not("codigo", "is", null);
+    const mapa = new Map((antes ?? []).map((d: any) => [d.codigo, JSON.stringify(d.precos_planos ?? {})]));
+    let novos = 0;
+    let alterados = 0;
+    for (const a of data.aparelhos) {
+      if (!mapa.has(a.codigo)) novos++;
+      else if (mapa.get(a.codigo) !== JSON.stringify(a.precos_planos)) alterados++;
+    }
+    const { data: versao, error } = await sb
+      .from("price_table_versions")
+      .insert({
+        arquivo: data.arquivo,
+        data_inicio: data.dataInicio && /^\d{4}-\d{2}-\d{2}$/.test(data.dataInicio) ? data.dataInicio : null,
+        ativa: false,
+        dados: { aparelhos: data.aparelhos, acessorios: data.acessorios, referencia: data.referencia },
+        criado_por: context.userId,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    const { retirados } = await aplicar(context, data, versao.id);
+    const resumo = { aparelhos: data.aparelhos.length, acessorios: data.acessorios.length, novos, alterados, retirados };
+    await sb.from("price_table_versions").update({ ativa: false }).neq("id", versao.id);
+    await sb.from("price_table_versions").update({ ativa: true, resumo }).eq("id", versao.id);
+    await sb.from("audit_logs").insert({ user_id: context.userId, tabela: "price_table_versions", registro_id: versao.id, campo: "importacao", valor_novo: data.arquivo });
+    return resumo;
+  });
+
+export const reativarTabelaPrecos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    const { data: v, error } = await sb.from("price_table_versions").select("id, dados").eq("id", data.id).single();
+    if (error) throw new Error(error.message);
+    const d = v.dados as Tabela;
+    await aplicar(context, { aparelhos: d.aparelhos ?? [], acessorios: d.acessorios ?? [] }, v.id);
+    await sb.from("price_table_versions").update({ ativa: false }).neq("id", v.id);
+    await sb.from("price_table_versions").update({ ativa: true }).eq("id", v.id);
+    return { ok: true };
+  });
+
+// ---------------- Mapa de ofertas (PDF) ----------------
+
+const planoSchema = z.object({
+  nome: z.string(),
+  categoria: z.string().nullable().optional(),
+  preco: z.number().nullable().optional(),
+  preco_nao_fidelizado: z.number().nullable().optional(),
+  preco_por_pessoa: z.number().nullable().optional(),
+  gb: z.string().nullable().optional(),
+  bonus: z.string().nullable().optional(),
+  beneficios: z.string().nullable().optional(),
+  foco_oferta: z.string().nullable().optional(),
+  movimentacao: z.string().nullable().optional(),
+  observacao: z.string().nullable().optional(),
+});
+export type PlanoExtraido = z.infer<typeof planoSchema>;
+
+const PROMPT = `Você lê o "Mapa de Ofertas" (apresentação TIM "Tá na Rede"). A operação é em SÃO PAULO (UF SP, DDDs 11 a 19).
+Extraia TODOS os planos móveis, famílias, fibra/ultrafibra, TIM Live, fixo e combos (ex.: Black + Fibra) que aparecem nestas páginas, SOMENTE com as condições válidas para SP:
+- Se uma oferta diz "exceto SP", ignore-a. Se diz "exclusivo SP", use-a.
+- Se houver preços diferentes por região, use o de SP.
+Para cada plano devolva: nome (como aparece), categoria (CONTROLE, POS, BLACK, FAMILIA, FIBRA, LIVE, FIXO, COMBO), preco (mensal fidelizado em número, ex.: 199.99), preco_nao_fidelizado, preco_por_pessoa (se família), gb (franquia), bonus, beneficios (apps, streaming, etc. em texto curto), foco_oferta (se a página indicar foco/prioridade/destaque da oferta, descreva; senão null), movimentacao (ex.: portabilidade, migração, nova linha, se indicado), observacao.
+NUNCA invente valores: se não estiver legível, use null. Responda só com JSON: {"planos":[...]}`;
+
+export const extrairPlanosPdf = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ pdfBase64: z.string().min(10), paginas: z.string() }).parse(i))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key) throw new Error("Serviço de IA não configurado.");
+    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: PROMPT + `\n(Páginas ${data.paginas} do PDF.)` },
+              { type: "image_url", image_url: { url: `data:application/pdf;base64,${data.pdfBase64}` } },
+            ],
+          },
+        ],
+      }),
+    });
+    if (resp.status === 429) return { planos: [] as PlanoExtraido[], erro: "Muitas requisições à IA, tente novamente em instantes." };
+    if (resp.status === 402) return { planos: [] as PlanoExtraido[], erro: "Créditos de IA esgotados no workspace." };
+    if (!resp.ok) {
+      const t = await resp.text();
+      console.error("IA falhou", resp.status, t);
+      return { planos: [] as PlanoExtraido[], erro: `A IA não conseguiu ler as páginas ${data.paginas}.` };
+    }
+    const j = await resp.json();
+    const conteudo: string = j.choices?.[0]?.message?.content ?? "{}";
+    try {
+      const bruto = JSON.parse(conteudo.replace(/^```json\s*|```$/g, ""));
+      const planos = z.array(planoSchema).catch([]).parse(bruto.planos ?? []);
+      return { planos, erro: null };
+    } catch {
+      return { planos: [] as PlanoExtraido[], erro: `Resposta inválida da IA nas páginas ${data.paginas}.` };
+    }
+  });
+
+export const salvarPlanosSP = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ arquivo: z.string(), planos: z.array(planoSchema) }).parse(i))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    const { data: versao, error } = await sb
+      .from("offer_map_versions")
+      .insert({ arquivo: data.arquivo, planos: data.planos, criado_por: context.userId, ativa: true })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await sb.from("offer_map_versions").update({ ativa: false }).neq("id", versao.id);
+    // planos anteriores de SP vindos do mapa ficam inativos
+    await sb.from("plans").update({ status: "INATIVO" }).eq("uf", "SP").not("offer_map_version_id", "is", null);
+    const hoje = new Date().toISOString().slice(0, 10);
+    const linhas = data.planos.map((p) => ({
+      nome: p.nome,
+      categoria: p.categoria ?? null,
+      preco: p.preco ?? null,
+      preco_nao_fidelizado: p.preco_nao_fidelizado ?? null,
+      preco_por_pessoa: p.preco_por_pessoa ?? null,
+      gb: p.gb ?? null,
+      bonus: p.bonus ?? null,
+      beneficios: [p.beneficios, p.observacao].filter(Boolean).join(" · ") || null,
+      foco_oferta: p.foco_oferta ?? null,
+      movimentacao: p.movimentacao ?? null,
+      fidelizacao: p.preco != null ? "FIDELIZADO" : null,
+      uf: "SP",
+      regiao: "SP INTERIOR",
+      status: "ATIVO",
+      vigencia_inicio: hoje,
+      versao: data.arquivo,
+      offer_map_version_id: versao.id,
+    }));
+    if (linhas.length) {
+      const { error: e2 } = await sb.from("plans").insert(linhas);
+      if (e2) throw new Error("Erro ao gravar planos: " + e2.message);
+    }
+    return { total: linhas.length };
+  });
+
+export const reativarMapa = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    await sb.from("plans").update({ status: "INATIVO" }).eq("uf", "SP").not("offer_map_version_id", "is", null);
+    await sb.from("plans").update({ status: "ATIVO" }).eq("offer_map_version_id", data.id);
+    await sb.from("offer_map_versions").update({ ativa: false }).neq("id", data.id);
+    await sb.from("offer_map_versions").update({ ativa: true }).eq("id", data.id);
+    return { ok: true };
+  });
