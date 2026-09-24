@@ -28,6 +28,9 @@ type Plan = {
   movimentacao: string | null;
   fidelizacao: string | null;
   preco: number | null;
+  preco_nao_fidelizado: number | null;
+  preco_gross_migra: number | null;
+  preco_portabilidade: number | null;
   gb: string | null;
   bonus: string | null;
   beneficios: string | null;
@@ -82,6 +85,11 @@ function Planos() {
                 {p.preco != null ? brl(Number(p.preco)) : "—"}
               </p>
             </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+              <Preco rotulo="Gross / Migra" valor={p.preco_gross_migra ?? p.preco} />
+              <Preco rotulo="Portabilidade" valor={p.preco_portabilidade} />
+              <Preco rotulo="Não fidelizado" valor={p.preco_nao_fidelizado} />
+            </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <Campo rotulo="Franquia" valor={p.gb} />
               <Campo rotulo="Bônus" valor={p.bonus} />
@@ -105,6 +113,15 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string | null }) {
     <div>
       <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{rotulo}</dt>
       <dd className="font-medium">{valor || "—"}</dd>
+    </div>
+  );
+}
+
+function Preco({ rotulo, valor }: { rotulo: string; valor: number | null }) {
+  return (
+    <div className="rounded-xl bg-secondary p-2">
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="font-bold text-primary">{valor != null ? brl(Number(valor)) : "—"}</p>
     </div>
   );
 }
