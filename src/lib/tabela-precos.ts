@@ -55,7 +55,8 @@ function limpar(h: Celula) {
   return String(h ?? "").replace(/\s+/g, " ").trim();
 }
 
-function linhas(ws: XLSX.WorkSheet): Celula[][] {
+function linhas(ws: XLSX.WorkSheet | undefined): Celula[][] {
+  if (!ws) return [];
   return XLSX.utils.sheet_to_json<Celula[]>(ws, { header: 1, raw: true, defval: null });
 }
 
@@ -102,7 +103,7 @@ function mapear(cabRow: Celula[]): Mapa {
   const iBase = idx((s) => s.startsWith("PREÇO BASE"));
   const iFim = idx((s) => s.startsWith("DATA FIM"));
   const planos: { i: number; nome: string }[] = [];
-  for (let i = iBase + 1; i < (iFim > 0 ? iFim : cab.length); i++) if (cab[i]) planos.push({ i, nome: cab[i] });
+  for (let i = iBase + 1; i < (iFim > 0 ? iFim : cab.length); i++) if (cab[i]) planos.push({ i, nome: cab[i]! });
   return {
     cab,
     iCod: idx((s) => s === "CÓDIGO"),
@@ -134,7 +135,7 @@ const pegar = (r: Celula[], i: number) => (i >= 0 ? r[i] : null);
 function lerAparelhos(rows: Celula[][]) {
   const h = acharCabecalho(rows);
   if (h < 0) return { m: null, itens: [] as { r: Celula[] }[] };
-  const m = mapear(rows[h]);
+  const m = mapear(rows[h]!);
   const itens = rows.slice(h + 1).filter((r) => txt(pegar(r, m.iCod)) && txt(pegar(r, m.iDesc))).map((r) => ({ r }));
   return { m, itens };
 }
@@ -152,7 +153,7 @@ export async function lerTabelaPrecos(arquivo: File): Promise<TabelaLida> {
   const wb = XLSX.read(await arquivo.arrayBuffer(), { cellDates: true });
   const nomes = wb.SheetNames;
   const achar = (f: (n: string) => boolean) => nomes.find((n) => f(n.toUpperCase().trim()));
-  const abaRev = achar((n) => n === "REV") ?? nomes[0];
+  const abaRev = achar((n) => n === "REV") ?? nomes[0] ?? "";
   const abaAces = achar((n) => n.startsWith("ACESS"));
   const abaTrade = achar((n) => n.startsWith("TRADE"));
 

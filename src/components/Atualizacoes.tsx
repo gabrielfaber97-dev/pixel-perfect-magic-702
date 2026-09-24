@@ -145,7 +145,7 @@ function TabelaPrecos() {
       )}
       <Historico
         itens={(versoes.data ?? []).map((v) => {
-          const r = (v.resumo ?? {}) as Record<string, number>;
+          const r = (v.resumo ?? {}) as { aparelhos?: number; novos?: number; alterados?: number };
           return {
             id: v.id,
             ativa: v.ativa,
