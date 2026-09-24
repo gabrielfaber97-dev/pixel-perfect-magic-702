@@ -1,3 +1,4 @@
+import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useConfiguracoes, useCatalogo } from "@/lib/dados";
@@ -28,6 +29,7 @@ type Device = {
   preco_avulso: number | null;
   preco_com_plano: number | null;
   plano_referencia: string | null;
+  precos_planos: Record<string, number> | null;
 };
 type Plan = { id: string; nome: string; preco: number | null; regiao: string | null; status: string };
 
@@ -43,7 +45,9 @@ function Simular() {
   const plano = planos?.find((p) => p.id === planId) ?? null;
   const precoBase = precoManual
     ? Number(precoManual.replace(",", "."))
-    : (aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null);
+    : plano
+      ? (precoParaPlano(aparelho?.precos_planos, plano.nome)?.preco ?? null)
+      : (aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null);
 
   const cfg = config?.parcelamento ?? CONFIG_PARCELAMENTO_FALLBACK;
   const economia =

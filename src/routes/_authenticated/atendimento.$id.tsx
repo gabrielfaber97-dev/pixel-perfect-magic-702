@@ -1,3 +1,4 @@
+import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ function Ficha() {
   const cfg = config?.parcelamento ?? CONFIG_PARCELAMENTO_FALLBACK;
 
   const { data: planos } = useCatalogo<{ id: string; nome: string; preco: number | null; regiao: string | null; fidelizacao: string | null; gb: string | null; beneficios: string | null; status: string }>("plans", "nome");
-  const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null }>("devices", "marca");
+  const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null; precos_planos: Record<string, number> | null }>("devices", "marca");
   const { data: internets } = useCatalogo<{ id: string; nome: string; preco: number | null; velocidade: string | null }>("internet_plans", "nome");
   const { data: servicos } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("services", "nome");
   const { data: acessorios } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("accessories", "nome");
@@ -110,7 +111,7 @@ function Ficha() {
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando ficha…</p>;
   if (!ficha) return <p className="text-sm text-destructive">Ficha não encontrada.</p>;
 
-  const precoAparelhoBase = ficha.preco_aparelho ?? aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null;
+  const precoAparelhoBase = ficha.preco_aparelho ?? (plano ? precoParaPlano(aparelho?.precos_planos, plano.nome)?.preco : undefined) ?? aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null;
 
   function alternarItem(campo: "servicos" | "acessorios", item: Item) {
     const atuais = (ficha![campo] ?? []) as Item[];
@@ -312,7 +313,7 @@ function Ficha() {
                   const d = aparelhos?.find((x) => x.id === v);
                   salvar({
                     device_id: v || null,
-                    preco_aparelho: d ? (d.preco_com_plano ?? d.preco_avulso ?? null) : null,
+                    preco_aparelho: d ? ((plano ? precoParaPlano(d.precos_planos, plano.nome)?.preco : undefined) ?? d.preco_com_plano ?? d.preco_avulso ?? null) : null,
                   });
                 }}
                 opcoes={(aparelhos ?? []).map((d) => ({

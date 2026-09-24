@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { definirPin } from "@/lib/auth.functions";
 import { ehAdmin, useCatalogo, useConfiguracoes, useSalvarConfiguracao, useSessao, type Papel } from "@/lib/dados";
+import { Atualizacoes } from "@/components/Atualizacoes";
 import { EditorCatalogo, type CampoEditor } from "@/components/EditorCatalogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,6 +97,7 @@ function Admin() {
       <h1 className="text-2xl font-bold">Administração</h1>
       <Tabs defaultValue="config">
         <TabsList className="flex w-full flex-wrap justify-start">
+          <TabsTrigger value="atualizacoes">Atualizações</TabsTrigger>
           <TabsTrigger value="config">Configurações</TabsTrigger>
           <TabsTrigger value="planos">Planos</TabsTrigger>
           <TabsTrigger value="aparelhos">Aparelhos</TabsTrigger>
@@ -108,6 +110,9 @@ function Admin() {
           <TabsTrigger value="equipe">Equipe</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="atualizacoes" className="mt-4">
+          <Atualizacoes />
+        </TabsContent>
         <TabsContent value="config" className="mt-4">
           <Configuracoes />
         </TabsContent>
