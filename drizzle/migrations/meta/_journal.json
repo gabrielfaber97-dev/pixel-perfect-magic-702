@@ -15,6 +15,13 @@
       "when": 1790286006964,
       "tag": "0001_pin_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790286528108,
+      "tag": "0002_admin_gerencia_papeis",
+      "breakpoints": true
     }
   ]
 }

@@ -14,10 +14,13 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAparelhosRouteImport } from './routes/_authenticated/aparelhos'
 import { Route as AuthenticatedAtendimentosRouteImport } from './routes/_authenticated/atendimentos'
 import { Route as AuthenticatedCompararRouteImport } from './routes/_authenticated/comparar'
+import { Route as AuthenticatedDesempenhoRouteImport } from './routes/_authenticated/desempenho'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
+import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedSimularRouteImport } from './routes/_authenticated/simular'
+import { Route as AuthenticatedTreinamentoRouteImport } from './routes/_authenticated/treinamento'
 import { Route as AuthenticatedAtendimentoIdRouteImport } from './routes/_authenticated/atendimento.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -45,6 +48,11 @@ const AuthenticatedCompararRoute = AuthenticatedCompararRouteImport.update({
   path: '/comparar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDesempenhoRoute = AuthenticatedDesempenhoRouteImport.update({
+  id: '/desempenho',
+  path: '/desempenho',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
   id: '/inicio',
   path: '/inicio',
@@ -60,11 +68,22 @@ const AuthenticatedPlanosRoute = AuthenticatedPlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSimularRoute = AuthenticatedSimularRouteImport.update({
   id: '/simular',
   path: '/simular',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTreinamentoRoute =
+  AuthenticatedTreinamentoRouteImport.update({
+    id: '/treinamento',
+    path: '/treinamento',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAtendimentoIdRoute =
   AuthenticatedAtendimentoIdRouteImport.update({
     id: '/atendimento/$id',
@@ -77,10 +96,13 @@ export interface FileRoutesByFullPath {
   '/aparelhos': typeof AuthenticatedAparelhosRoute
   '/atendimentos': typeof AuthenticatedAtendimentosRoute
   '/comparar': typeof AuthenticatedCompararRoute
+  '/desempenho': typeof AuthenticatedDesempenhoRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/planos': typeof AuthenticatedPlanosRoute
+  '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/simular': typeof AuthenticatedSimularRoute
+  '/treinamento': typeof AuthenticatedTreinamentoRoute
   '/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRoutesByTo {
@@ -88,10 +110,13 @@ export interface FileRoutesByTo {
   '/aparelhos': typeof AuthenticatedAparelhosRoute
   '/atendimentos': typeof AuthenticatedAtendimentosRoute
   '/comparar': typeof AuthenticatedCompararRoute
+  '/desempenho': typeof AuthenticatedDesempenhoRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/planos': typeof AuthenticatedPlanosRoute
+  '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/simular': typeof AuthenticatedSimularRoute
+  '/treinamento': typeof AuthenticatedTreinamentoRoute
   '/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRoutesById {
@@ -101,10 +126,13 @@ export interface FileRoutesById {
   '/_authenticated/aparelhos': typeof AuthenticatedAparelhosRoute
   '/_authenticated/atendimentos': typeof AuthenticatedAtendimentosRoute
   '/_authenticated/comparar': typeof AuthenticatedCompararRoute
+  '/_authenticated/desempenho': typeof AuthenticatedDesempenhoRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/planos': typeof AuthenticatedPlanosRoute
+  '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/simular': typeof AuthenticatedSimularRoute
+  '/_authenticated/treinamento': typeof AuthenticatedTreinamentoRoute
   '/_authenticated/atendimento/$id': typeof AuthenticatedAtendimentoIdRoute
 }
 export interface FileRouteTypes {
@@ -114,10 +142,13 @@ export interface FileRouteTypes {
     | '/aparelhos'
     | '/atendimentos'
     | '/comparar'
+    | '/desempenho'
     | '/inicio'
     | '/perfil'
     | '/planos'
+    | '/relatorios'
     | '/simular'
+    | '/treinamento'
     | '/atendimento/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -125,10 +156,13 @@ export interface FileRouteTypes {
     | '/aparelhos'
     | '/atendimentos'
     | '/comparar'
+    | '/desempenho'
     | '/inicio'
     | '/perfil'
     | '/planos'
+    | '/relatorios'
     | '/simular'
+    | '/treinamento'
     | '/atendimento/$id'
   id:
     | '__root__'
@@ -137,10 +171,13 @@ export interface FileRouteTypes {
     | '/_authenticated/aparelhos'
     | '/_authenticated/atendimentos'
     | '/_authenticated/comparar'
+    | '/_authenticated/desempenho'
     | '/_authenticated/inicio'
     | '/_authenticated/perfil'
     | '/_authenticated/planos'
+    | '/_authenticated/relatorios'
     | '/_authenticated/simular'
+    | '/_authenticated/treinamento'
     | '/_authenticated/atendimento/$id'
   fileRoutesById: FileRoutesById
 }
@@ -186,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCompararRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/desempenho': {
+      id: '/_authenticated/desempenho'
+      path: '/desempenho'
+      fullPath: '/desempenho'
+      preLoaderRoute: typeof AuthenticatedDesempenhoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inicio': {
       id: '/_authenticated/inicio'
       path: '/inicio'
@@ -207,11 +251,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlanosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/relatorios': {
+      id: '/_authenticated/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/simular': {
       id: '/_authenticated/simular'
       path: '/simular'
       fullPath: '/simular'
       preLoaderRoute: typeof AuthenticatedSimularRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/treinamento': {
+      id: '/_authenticated/treinamento'
+      path: '/treinamento'
+      fullPath: '/treinamento'
+      preLoaderRoute: typeof AuthenticatedTreinamentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/atendimento/$id': {
@@ -228,10 +286,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAparelhosRoute: typeof AuthenticatedAparelhosRoute
   AuthenticatedAtendimentosRoute: typeof AuthenticatedAtendimentosRoute
   AuthenticatedCompararRoute: typeof AuthenticatedCompararRoute
+  AuthenticatedDesempenhoRoute: typeof AuthenticatedDesempenhoRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedPlanosRoute: typeof AuthenticatedPlanosRoute
+  AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSimularRoute: typeof AuthenticatedSimularRoute
+  AuthenticatedTreinamentoRoute: typeof AuthenticatedTreinamentoRoute
   AuthenticatedAtendimentoIdRoute: typeof AuthenticatedAtendimentoIdRoute
 }
 
@@ -239,10 +300,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAparelhosRoute: AuthenticatedAparelhosRoute,
   AuthenticatedAtendimentosRoute: AuthenticatedAtendimentosRoute,
   AuthenticatedCompararRoute: AuthenticatedCompararRoute,
+  AuthenticatedDesempenhoRoute: AuthenticatedDesempenhoRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedPlanosRoute: AuthenticatedPlanosRoute,
+  AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSimularRoute: AuthenticatedSimularRoute,
+  AuthenticatedTreinamentoRoute: AuthenticatedTreinamentoRoute,
   AuthenticatedAtendimentoIdRoute: AuthenticatedAtendimentoIdRoute,
 }
 
