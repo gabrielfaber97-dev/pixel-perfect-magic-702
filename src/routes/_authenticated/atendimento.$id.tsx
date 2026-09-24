@@ -81,6 +81,7 @@ function Ficha() {
   const { data: acessorios } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("accessories", "nome");
 
   const [etapa, setEtapa] = useState(0);
+  const [parabens, setParabens] = useState(false);
 
   const salvar = (patch: Record<string, unknown>) => atualizar.mutate(patch);
 
