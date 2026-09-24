@@ -76,3 +76,39 @@ export const definirPin = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+/** Entrada direta para consultores que ainda não têm PIN cadastrado. */
+export const entrarSemPin = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ consultorId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: perfil } = await supabaseAdmin
+      .from("profiles")
+      .select("email, pin_hash, ativo")
+      .eq("id", data.consultorId)
+      .maybeSingle();
+    if (!perfil || !perfil.ativo) return { ok: false as const, mensagem: "Consultor inativo." };
+    if (perfil.pin_hash) return { ok: false as const, mensagem: "Este consultor usa PIN." };
+    let email = perfil.email;
+    if (!email) {
+      const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.consultorId);
+      email = u.user?.email ?? null;
+    }
+    if (!email) return { ok: false as const, mensagem: "Consultor sem e-mail." };
+    const { data: link, error } = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
+    if (error || !link?.properties?.hashed_token) return { ok: false as const, mensagem: "Não foi possível entrar." };
+    return { ok: true as const, tokenHash: link.properties.hashed_token };
+  });
+
+export const criarGabrielTemp = createServerFn({ method: "POST" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.auth.admin.createUser({
+    email: "gabriel@rochasales.local",
+    password: crypto.randomUUID(),
+    email_confirm: true,
+    user_metadata: { nome: "Gabriel" },
+  });
+  if (error) throw new Error(error.message);
+  await supabaseAdmin.from("profiles").update({ nome: "Gabriel", email: "gabriel@rochasales.local" }).eq("id", data.user.id);
+  return { id: data.user.id };
+});
