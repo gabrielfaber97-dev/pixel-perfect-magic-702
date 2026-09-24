@@ -30,6 +30,8 @@ const camposPlano: CampoEditor[] = [
   { nome: "categoria", rotulo: "Categoria" },
   { nome: "preco", rotulo: "Preço mensal fidelizado (R$)", tipo: "moeda" },
   { nome: "preco_nao_fidelizado", rotulo: "Preço não fidelizado (R$)", tipo: "moeda" },
+  { nome: "preco_gross_migra", rotulo: "Preço Gross / Migra (R$)", tipo: "moeda" },
+  { nome: "preco_portabilidade", rotulo: "Preço portabilidade (R$)", tipo: "moeda" },
   { nome: "preco_por_pessoa", rotulo: "Preço por pessoa (família) (R$)", tipo: "moeda" },
   { nome: "foco_oferta", rotulo: "Foco de oferta", tipo: "longo" },
   { nome: "gb", rotulo: "Franquia (GB)" },
