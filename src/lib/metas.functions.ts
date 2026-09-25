@@ -111,6 +111,14 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           if (cl?.ignorado) continue;
           consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], storeId);
           consultoresSet.add(`${fch}|${cch}`);
+          if (consultantId && !cl?.user_id) {
+            // grava o vínculo automático e corrige importações anteriores
+            await sb.from("performance_links").upsert(
+              { tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome, user_id: consultantId },
+              { onConflict: "tipo,filial_chave,consultor_chave" },
+            );
+            await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
+          }
           if (!consultantId && !cl && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
             novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
         }
