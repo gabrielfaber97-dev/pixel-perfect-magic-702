@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calcular, chave } from "./metas";
+import { calcular, chave, diasPonderados, tipoLoja } from "./metas";
 
 type Ctx = { supabase: any; userId: string };
 async function exigirAdmin(ctx: Ctx) {
