@@ -45,6 +45,27 @@ export function casarLoja(ch: string, stores: { id: string; nome: string; codigo
   return null;
 }
 
+
+function nomeBonito(n: string) {
+  return n.trim().toLowerCase().replace(/\s+/g, " ").replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
+}
+
+/** Cria automaticamente o login do consultor (sem PIN) na loja, com o nome da planilha. */
+async function criarLoginAuto(perfis: { id: string; nome: string; store_id: string | null }[], storeId: string, nomePlanilha: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { emailSintetico } = await import("./lojas.server");
+  const nome = nomeBonito(nomePlanilha);
+  const email = emailSintetico();
+  const { data: u, error } = await supabaseAdmin.auth.admin.createUser({
+    email, email_confirm: true, password: crypto.randomUUID() + crypto.randomUUID(), user_metadata: { nome },
+  });
+  if (error || !u?.user) return null;
+  const id = u.user.id;
+  await supabaseAdmin.from("profiles").upsert({ id, nome, email, store_id: storeId });
+  perfis.push({ id, nome, store_id: storeId });
+  return id;
+}
+
 export function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
   const escopo = perfis.filter((p) => !storeId || !p.store_id || p.store_id === storeId);
   const exata = escopo.filter((p) => chave(p.nome) === ch);
@@ -125,7 +146,9 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
         if (cch) {
           const cl = linkMap.get(`consultor|${fch}|${cch}`);
           if (cl?.ignorado) continue;
-          consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], storeId);
+          const lista = (perfis ?? []) as { id: string; nome: string; store_id: string | null }[];
+          consultantId = cl?.user_id ?? casarConsultor(cch, lista, storeId);
+          if (!consultantId && !cl && storeId && l.consultor_nome) consultantId = await criarLoginAuto(lista, storeId, l.consultor_nome);
           consultoresSet.add(`${fch}|${cch}`);
           if (consultantId && !cl?.user_id) {
             // grava o vínculo automático e corrige importações anteriores
@@ -221,7 +244,9 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
       if (cch) {
         const cl = linkMap.get(`consultor|${fch}|${cch}`);
         if (cl?.ignorado) continue;
-        consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], lojaId);
+        const lista = (perfis ?? []) as { id: string; nome: string; store_id: string | null }[];
+        consultantId = cl?.user_id ?? casarConsultor(cch, lista, lojaId);
+        if (!consultantId && !cl && l.consultor_nome) consultantId = await criarLoginAuto(lista, lojaId, l.consultor_nome);
         consultoresSet.add(cch);
         if (consultantId && !cl?.user_id) {
           await sb.from("performance_links").upsert(
