@@ -43,7 +43,10 @@ export function comissaoTotal(
 ): { total: number; totalProj: number; liberado: boolean; pilarAbaixo: string | null } {
   const linhas = itens.map((x) => comissaoPilar(x.slug, x.meta, x.realizado)).filter((x): x is LinhaComissao => x != null);
   // pilarAbaixo = primeiro pilar com mínimo de elegibilidade que está abaixo de 85%
-  const pilarAbaixo = linhas.find((l) => l.atingimento != null && REGRAS[l.slug].elegivel != null && l.atingimento < REGRAS[l.slug].elegivel!);
+  const pilarAbaixo = linhas.find((l) => {
+    const min = REGRAS[l.slug]?.elegivel;
+    return min != null && l.atingimento != null && l.atingimento < min;
+  });
   const liberado = !pilarAbaixo;
   const total = liberado ? linhas.reduce((s, x) => s + x.valor, 0) : 0;
   const totalProj = linhas.reduce((s, x) => s + x.valor, 0); // valor que teria se liberado
