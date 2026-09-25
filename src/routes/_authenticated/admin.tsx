@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { definirPin } from "@/lib/auth.functions";
+import { excluirConsultorLoja } from "@/lib/lojas.functions";
 import { ehAdmin, useCatalogo, useConfiguracoes, useSalvarConfiguracao, useSessao, type Papel } from "@/lib/dados";
 import { Atualizacoes } from "@/components/Atualizacoes";
 import { ConvitesLoja } from "@/components/ConvitesLoja";

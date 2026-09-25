@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { alterarConsultorLoja, criarConsultorLoja } from "@/lib/lojas.functions";
+import { alterarConsultorLoja, criarConsultorLoja, excluirConsultorLoja } from "@/lib/lojas.functions";
 import { ehGestao, useSessao } from "@/lib/dados";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ function Equipe() {
   const qc = useQueryClient();
   const criar = useServerFn(criarConsultorLoja);
   const alterar = useServerFn(alterarConsultorLoja);
+  const excluir = useServerFn(excluirConsultorLoja);
   const [nome, setNome] = useState("");
   const [pin, setPin] = useState("");
   const [gerente, setGerente] = useState(false);
@@ -128,6 +129,22 @@ function Equipe() {
                 </Button>
                 <Button size="sm" variant={p.ativo ? "destructive" : "secondary"} onClick={() => void mudar(p.id, { ativo: !p.ativo })}>
                   {p.ativo ? "Desativar" : "Ativar"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={async () => {
+                    if (!window.confirm(`Excluir o login de ${p.nome}? Essa ação não pode ser desfeita.`)) return;
+                    try {
+                      await excluir({ data: { consultorId: p.id } });
+                      toast.success("Consultor excluído.");
+                      qc.invalidateQueries({ queryKey: ["equipe-loja"] });
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : "Não foi possível excluir.");
+                    }
+                  }}
+                >
+                  Excluir
                 </Button>
               </div>
             )}
