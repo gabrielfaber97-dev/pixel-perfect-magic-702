@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Target } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -62,6 +63,17 @@ function Perfil() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="text-2xl font-bold">Meu perfil</h1>
+
+      <Link
+        to="/performance"
+        className="card-grande flex items-center gap-3 p-4 transition-colors hover:bg-accent"
+      >
+        <Target className="size-6 text-primary" />
+        <div>
+          <p className="font-semibold">Metas e performance</p>
+          <p className="text-xs text-muted-foreground">Veja quanto já fez, quanto falta e quanto vender por dia.</p>
+        </div>
+      </Link>
 
       <div className="card-grande space-y-3 p-4">
         <p className="text-sm text-muted-foreground">
