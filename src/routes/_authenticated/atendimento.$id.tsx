@@ -414,20 +414,10 @@ function Ficha() {
           </Secao>
 
           <Secao titulo="F) Acessórios">
-            <div className="flex flex-wrap gap-2">
-              {(acessorios ?? [])
-                .filter((a) => a.ativo)
-                .map((a) => (
-                  <Pilula
-                    key={a.id}
-                    ativo={(ficha.acessorios ?? []).some((i) => i.id === a.id)}
-                    onClick={() => alternarItem("acessorios", { id: a.id, nome: a.nome, preco: Number(a.preco ?? 0) })}
-                  >
-                    {a.nome} {a.preco != null ? `· ${brl(Number(a.preco))}` : ""}
-                  </Pilula>
-                ))}
-              {(acessorios ?? []).length === 0 && <p className="text-xs text-muted-foreground">{SEM_INFORMACAO}</p>}
-            </div>
+            <AcessoriosManuais
+              itens={(ficha.acessorios ?? []) as Item[]}
+              onChange={(lista) => salvar({ acessorios: lista })}
+            />
             <Total rotulo="TOTAL F" valor={totais.totalF} />
           </Secao>
         </>
