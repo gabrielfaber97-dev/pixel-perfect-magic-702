@@ -69,6 +69,10 @@ async function criarUsuario(admin: any, storeId: string, nome: string, pinValor:
   await admin.from("profiles").upsert({ id, nome, email, store_id: storeId });
   if (papel === "gerente") await admin.from("user_roles").insert({ user_id: id, role: "gerente" });
   await admin.rpc("set_pin", { _user_id: id, _pin: pinValor });
+  try {
+    const { religarLoja } = await import("./metas.functions");
+    await religarLoja(storeId);
+  } catch { /* vínculo de metas é opcional */ }
   return { ok: true as const, id };
 }
 
