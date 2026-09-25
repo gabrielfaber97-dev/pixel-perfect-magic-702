@@ -189,6 +189,39 @@ function AcessoLoja({ onEntrou, onAdmin }: { onEntrou: (l: LojaSalva) => void; o
   );
 }
 
+function AcessoAdmin() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [carregando, setCarregando] = useState(false);
+
+  async function entrar(e: React.FormEvent) {
+    e.preventDefault();
+    setCarregando(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
+      if (error) return void toast.error("E-mail ou senha incorretos.");
+      navigate({ to: "/inicio", replace: true });
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={entrar} className="space-y-3">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="size-5 text-primary" />
+        <h2 className="text-base font-semibold">ACESSO ADMINISTRADOR</h2>
+      </div>
+      <Campo label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
+      <Campo label="Senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+      <Button type="submit" className="h-12 w-full text-base" disabled={carregando}>
+        {carregando ? <Loader2 className="size-4 animate-spin" /> : "ENTRAR"}
+      </Button>
+    </form>
+  );
+}
+
 function Campo({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
   const id = useId();
   return (
