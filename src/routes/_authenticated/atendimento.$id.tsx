@@ -412,7 +412,7 @@ function Ficha() {
         </>
       )}
 
-      {etapa === 3 && <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} internet={internet?.nome ?? null} />}
+      {etapa === 3 && <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />}
 
       {etapa === 4 && (
         <>
@@ -444,7 +444,7 @@ function Ficha() {
 
       {etapa === 5 && (
         <>
-          <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} internet={internet?.nome ?? null} />
+          <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />
           <Secao titulo="Resultado do atendimento">
             <div className="grid gap-2 sm:grid-cols-3">
               <Button onClick={() => finalizar("VENDA")}>VENDA REALIZADA</Button>
