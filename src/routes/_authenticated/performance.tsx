@@ -10,6 +10,7 @@ import { brl } from "@/lib/money";
 import { calcular, corProjecao, corStatus, dificuldade, type Cor, type Indicador, type Pilar } from "@/lib/metas";
 import { GestaoMetas, usePilares } from "@/components/GestaoMetas";
 import { cn } from "@/lib/utils";
+import { bonusCaju, comissaoPilar } from "@/lib/comissao";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/performance")({
@@ -180,6 +181,46 @@ function Performance() {
   );
 }
 
+function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media: number | null }) {
+  const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao) })).filter((x) => x.l);
+  if (!linhas.length) return null;
+  const total = linhas.reduce((s, x) => s + x.l!.valor, 0);
+  const totalProj = linhas.reduce((s, x) => s + (x.proj?.valor ?? 0), 0);
+  const caju = bonusCaju(media);
+  return (
+    <section className="card-grande overflow-hidden">
+      <div className="bg-primary p-4 text-primary-foreground">
+        <p className="text-xs font-semibold uppercase tracking-wide opacity-80">Minha comissão até agora</p>
+        <p className="text-3xl font-bold">{brl(total)}</p>
+        <p className="mt-1 text-sm opacity-90">Se continuar nesse ritmo, fecha o mês com <b>{brl(totalProj)}</b></p>
+      </div>
+      <ul className="divide-y text-sm">
+        {linhas.map(({ l }) => (
+          <li key={l!.slug} className="flex items-center justify-between gap-3 p-3">
+            <div>
+              <p className="font-medium">{l!.nome}</p>
+              <p className="text-xs text-muted-foreground">
+                {l!.elegivel
+                  ? `${(l!.taxa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% de ${brl(l!.realizado)}${l!.batida ? " · meta batida, comissão dobrada" : ""}`
+                  : `Liberado a partir de 85% da meta — faltam ${brl(l!.faltaLiberar ?? 0)}`}
+              </p>
+            </div>
+            <span className={cn("whitespace-nowrap font-bold", !l!.elegivel && "text-muted-foreground")}>{brl(l!.valor)}</span>
+          </li>
+        ))}
+        <li className="flex items-center justify-between gap-3 bg-secondary p-3">
+          <div>
+            <p className="font-medium">Bônus CAJU (se a loja bater 100% de atingimento médio)</p>
+            <p className="text-xs text-muted-foreground">85–99%: R$ 200 · 100–119%: R$ 500 · acima de 120%: R$ 700</p>
+          </div>
+          <span className="whitespace-nowrap font-bold">{brl(caju)}</span>
+        </li>
+      </ul>
+      <p className="p-3 text-xs text-muted-foreground">Valores estimados pela tabela de comissão, já com DSR. Portabilidade, DACC e Meu TIM não entram porque não estão na planilha.</p>
+    </section>
+  );
+}
+
 function mediaConsultor(rows: Snap[], pilares: Pilar[]) {
   const pl = rows.find((r) => r.ating_medio_planilha != null)?.ating_medio_planilha;
   if (pl != null) return Number(pl);
@@ -231,6 +272,8 @@ function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: {
         <Destaque t="Pilares batidos" v={`${batidos} de ${comMeta.length}`} cor={batidos === comMeta.length && batidos > 0 ? "verde" : "neutro"} />
         <Destaque t="Pilares pendentes" v={String(comMeta.length - batidos)} cor={comMeta.length - batidos ? "vermelho" : "verde"} />
       </div>
+
+      {!loja && <Comissao itens={itens} media={media} />}
 
       {loja && porConsultor.length > 0 && (
         <section className="card-grande p-4">
