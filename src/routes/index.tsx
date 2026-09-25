@@ -70,14 +70,24 @@ function Login() {
         </div>
 
         <div className="mt-8 flex-1 rounded-3xl bg-card p-5 text-card-foreground shadow-raised">
-          {!pronto ? null : loja || modoAdmin ? (
+          {!pronto ? null : modoAdmin ? (
             <>
-              <EscolherConsultor token={loja?.token ?? null} />
+              <AcessoAdmin />
               <button
-                onClick={() => (loja ? salvarLoja(null) : setModoAdmin(false))}
+                onClick={() => setModoAdmin(false)}
                 className="mt-6 w-full text-center text-xs font-medium text-muted-foreground underline"
               >
-                {loja ? "Sair da loja neste aparelho" : "← Voltar para entrada da loja"}
+                ← Voltar para entrada da loja
+              </button>
+            </>
+          ) : loja ? (
+            <>
+              <EscolherConsultor token={loja.token} />
+              <button
+                onClick={() => salvarLoja(null)}
+                className="mt-6 w-full text-center text-xs font-medium text-muted-foreground underline"
+              >
+                Sair da loja neste aparelho
               </button>
             </>
           ) : (
