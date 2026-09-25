@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ehAdmin, useSessao } from "@/lib/dados";
 import { brl } from "@/lib/money";
 import { calcular, corProjecao, corStatus, dificuldade, type Cor, type Indicador, type Pilar } from "@/lib/metas";
-import { usePilares } from "@/components/GestaoMetas";
+import { GestaoMetas, usePilares } from "@/components/GestaoMetas";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -70,9 +70,12 @@ function Performance() {
   const pilares = usePilares();
   const admin = ehAdmin(sessao?.papeis);
   const gerente = admin || Boolean(sessao?.papeis.includes("gerente"));
+  const minhaLoja = gerente ? (sessao?.loja ?? null) : null;
+  const verTodas = admin && !minhaLoja;
+  const [upload, setUpload] = useState(false);
 
   const lojas = useQuery({
-    enabled: admin,
+    enabled: verTodas,
     queryKey: ["perf_lojas"],
     queryFn: async () => {
       const { data } = await supabase.from("performance_snapshots").select("filial_chave, filial_nome").eq("consultor_chave", "").order("reference_date", { ascending: false }).limit(2000);
@@ -81,11 +84,11 @@ function Performance() {
       return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
     },
   });
-  const lojaSel = admin ? (search.loja ?? lojas.data?.[0]?.[0]) : undefined;
+  const lojaSel = verTodas ? (search.loja ?? lojas.data?.[0]?.[0]) : undefined;
   const mes = search.mes ?? null;
 
   const dados = useQuery({
-    enabled: Boolean(sessao) && (!admin || Boolean(lojaSel)),
+    enabled: Boolean(sessao) && (!verTodas || Boolean(lojaSel)),
     queryKey: ["perf", sessao?.userId, lojaSel, gerente, mes],
     queryFn: async () => {
       let q = supabase
@@ -93,8 +96,8 @@ function Performance() {
         .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes")
         .order("reference_date", { ascending: true })
         .limit(10000);
-      if (admin) q = q.eq("filial_chave", lojaSel!);
-      else if (gerente && sessao?.loja) q = q.eq("store_id", sessao.loja.id);
+      if (minhaLoja) q = q.eq("store_id", minhaLoja.id);
+      else if (verTodas) q = q.eq("filial_chave", lojaSel!);
       else q = q.eq("consultant_id", sessao!.userId);
       if (mes) q = q.gte("reference_date", `${mes}-01`).lte("reference_date", `${mes}-31`);
       const { data, error } = await q;
@@ -116,7 +119,7 @@ function Performance() {
   const alvo = doMes.filter((r) => r.consultor_chave === (verLoja ? "" : consultorChave));
   const pls = pilares.data ?? [];
 
-  if (!sessao || dados.isLoading || pilares.isLoading || (admin && lojas.isLoading))
+  if (!sessao || dados.isLoading || pilares.isLoading || (verTodas && lojas.isLoading))
     return <p className="flex items-center gap-2 p-6 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Carregando performance…</p>;
 
   const cabecalho = alvo.find((r) => r.reference_date === ultima);
@@ -130,7 +133,10 @@ function Performance() {
           {!verLoja && cabecalho && <p className="text-sm text-muted-foreground">{cabecalho.filial_nome}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          {admin && (
+          {minhaLoja && (
+            <Button variant={upload ? "secondary" : "default"} onClick={() => setUpload((v) => !v)}><Upload className="size-4" /> {upload ? "Fechar envio" : "Subir planilha de metas"}</Button>
+          )}
+          {verTodas && (
             <select className="h-10 rounded-md border bg-background px-2 text-sm" value={lojaSel ?? ""} onChange={(e) => navigate({ search: { loja: e.target.value, mes: search.mes } })}>
               {(lojas.data ?? []).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
             </select>
@@ -146,11 +152,13 @@ function Performance() {
         </div>
       </div>
 
+      {minhaLoja && upload && <GestaoMetas daLoja />}
+
       {!ultima || !alvo.length ? (
         <div className="card-grande p-8 text-center text-muted-foreground">
           <Target className="mx-auto mb-2 size-8" />
           <p className="font-semibold">Sem dados de metas ainda.</p>
-          <p className="text-sm">{gerente ? "Os números aparecem depois que o administrador importar o Quadro de Gestão e sua loja estiver vinculada." : "Seus números aparecem depois que o Quadro de Gestão for importado e seu nome estiver vinculado ao seu login."}</p>
+          <p className="text-sm">{gerente ? "Toque em Subir planilha de metas para enviar o Quadro de Gestão da sua loja." : "Seus números aparecem depois que o Quadro de Gestão for importado e seu nome estiver vinculado ao seu login."}</p>
         </div>
       ) : (
         <Painel rows={alvo} ultima={ultima} anterior={anterior} pilares={pls} loja={verLoja} />

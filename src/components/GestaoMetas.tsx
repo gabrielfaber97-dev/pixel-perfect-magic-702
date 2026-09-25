@@ -159,7 +159,7 @@ export function GestaoMetas({ daLoja = false }: { daLoja?: boolean }) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }
