@@ -239,3 +239,47 @@ export function dificuldade(i: Indicador) {
   const base = i.media && i.media > 0 ? i.media : i.meta ? i.meta / 25 : 1;
   return i.necessidade / base;
 }
+
+/* ---------- Dias de trabalho ponderados por tipo de loja ---------- */
+// Shopping: seg–sáb dia inteiro; domingo e feriado meio período (14h–20h) = 0,5.
+// Centro: seg–sex dia inteiro; sábado meio período = 0,5; domingo e feriado fechada.
+export type TipoLoja = "shopping" | "centro";
+export function tipoLoja(nome: string | null | undefined): TipoLoja {
+  return chave(nome).includes("SHOPPING") ? "shopping" : "centro";
+}
+function pascoa(ano: number) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(ano, mes - 1, dia);
+}
+const DIA = 86400000;
+function feriados(ano: number) {
+  const fixos = ["01-01", "04-21", "05-01", "07-09", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+  const s = new Set(fixos.map((f) => `${ano}-${f}`));
+  const p = pascoa(ano);
+  for (const off of [-2, 60]) s.add(new Date(p + off * DIA).toISOString().slice(0, 10)); // Sexta Santa, Corpus Christi
+  return s;
+}
+export function pesoDia(iso: string, tipo: TipoLoja) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const semana = d.getUTCDay();
+  const feriado = feriados(d.getUTCFullYear()).has(iso);
+  if (tipo === "shopping") return feriado || semana === 0 ? 0.5 : 1;
+  if (feriado || semana === 0) return 0;
+  return semana === 6 ? 0.5 : 1;
+}
+/** Dias do mês ponderados. Realizados = dias antes da data de referência; restantes = da data até o fim do mês. */
+export function diasPonderados(referencia: string, tipo: TipoLoja) {
+  const [y, m, d] = referencia.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  let mes = 0, real = 0;
+  for (let dia = 1; dia <= ultimo; dia++) {
+    const iso = `${y}-${String(m).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+    const p = pesoDia(iso, tipo);
+    mes += p;
+    if (dia < d!) real += p;
+  }
+  return { dias_mes: mes, dias_realizados: real, dias_restantes: mes - real };
+}
