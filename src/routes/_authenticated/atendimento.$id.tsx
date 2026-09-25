@@ -93,7 +93,7 @@ function Ficha() {
     const acessoriosSel = (ficha?.acessorios ?? []) as Item[];
     const totalA = Number(plano?.preco ?? 0);
     const totalB = servicosSel.reduce((s, i) => s + Number(i.preco ?? 0), 0);
-    const totalC = Number(internet?.preco ?? 0);
+    const totalC = 0;
     const totalF = acessoriosSel.reduce((s, i) => s + Number(i.preco ?? 0), 0);
     const precoAparelho = Number(ficha?.preco_aparelho ?? 0);
     const protecao = Number(ficha?.protecao_valor ?? 0);
@@ -103,10 +103,14 @@ function Ficha() {
       totalB,
       totalC,
       totalF,
-      totalPlano: totalA + totalB + totalC,
+      totalPlano: totalA + totalB,
       totalProdutos: precoAparelho + protecao + seguro + totalF,
     };
-  }, [ficha, plano, internet]);
+  }, [ficha, plano]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [etapa]);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando ficha…</p>;
   if (!ficha) return <p className="text-sm text-destructive">Ficha não encontrada.</p>;
@@ -299,20 +303,7 @@ function Ficha() {
               {(servicos ?? []).length === 0 && <p className="text-xs text-muted-foreground">{SEM_INFORMACAO}</p>}
             </div>
             <Total rotulo="TOTAL B" valor={totais.totalB} />
-          </Secao>
-
-          <Secao titulo="C) Internet residencial">
-            <Selecao
-              rotulo="Plano de internet"
-              valor={ficha.internet_plan_id ?? ""}
-              onMudar={(v) => salvar({ internet_plan_id: v || null })}
-              opcoes={(internets ?? []).map((i) => ({
-                valor: i.id,
-                texto: `${i.nome}${i.velocidade ? ` · ${i.velocidade}` : ""}${i.preco != null ? ` — ${brl(Number(i.preco))}` : ""}`,
-              }))}
-            />
-            <Total rotulo="TOTAL C" valor={totais.totalC} />
-            <Total rotulo="TOTAL PLANO TIM (A+B+C)" valor={totais.totalPlano} destaque />
+            <Total rotulo="TOTAL PLANO TIM (A+B)" valor={totais.totalPlano} destaque />
           </Secao>
 
           <Secao titulo="D) Smartphone">
