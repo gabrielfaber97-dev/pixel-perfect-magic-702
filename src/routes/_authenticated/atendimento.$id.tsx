@@ -1,6 +1,6 @@
 import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AcessoriosManuais } from "@/components/AcessoriosManuais";
 import { toast } from "sonner";
 import { CheckCircle2, ExternalLink, Printer } from "lucide-react";
@@ -78,7 +78,6 @@ function Ficha() {
 
   const { data: planos } = useCatalogo<{ id: string; nome: string; preco: number | null; regiao: string | null; fidelizacao: string | null; gb: string | null; beneficios: string | null; status: string }>("plans", "nome");
   const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null; precos_planos: Record<string, number> | null }>("devices", "marca");
-  const { data: internets } = useCatalogo<{ id: string; nome: string; preco: number | null; velocidade: string | null }>("internet_plans", "nome");
   const { data: servicos } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("services", "nome");
 
   const [etapa, setEtapa] = useState(0);
@@ -88,7 +87,6 @@ function Ficha() {
 
   const plano = planos?.find((p) => p.id === ficha?.plan_id) ?? null;
   const aparelho = aparelhos?.find((d) => d.id === ficha?.device_id) ?? null;
-  const internet = internets?.find((i) => i.id === ficha?.internet_plan_id) ?? null;
 
   const totais = useMemo(() => {
     const servicosSel = (ficha?.servicos ?? []) as Item[];
