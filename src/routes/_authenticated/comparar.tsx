@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Plus, X, Trophy, MessageCircle, Hand, ShieldQuestion, Loader2 } from "lucide-react";
@@ -87,7 +87,31 @@ function Comparar() {
         {m.isError && <p className="text-sm text-destructive">Não foi possível comparar agora. Tente de novo.</p>}
       </div>
 
-      {r && <Resultado r={r} />}
+      {m.isPending && <CarregandoIA />}
+      {r && !m.isPending && <Resultado key={JSON.stringify(validos)} r={r} />}
+    </div>
+  );
+}
+
+const ETAPAS_IA = ["Identificando os aparelhos…", "Buscando especificações…", "Comparando ponto a ponto…", "Montando a abordagem de venda…"];
+
+function CarregandoIA() {
+  const [etapa, setEtapa] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setEtapa((e) => (e + 1) % ETAPAS_IA.length), 2200);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="card-grande anim-brilho flex flex-col items-center gap-4 p-8 text-center">
+      <div className="relative">
+        <Sparkles className="size-10 animate-pulse text-primary" />
+      </div>
+      <p key={etapa} className="anim-subir text-sm font-medium">{ETAPAS_IA[etapa]}</p>
+      <div className="flex gap-1.5">
+        {ETAPAS_IA.map((_, i) => (
+          <span key={i} className={`h-1.5 rounded-full transition-all duration-500 ${i <= etapa ? "w-8 bg-primary" : "w-3 bg-muted"}`} />
+        ))}
+      </div>
     </div>
   );
 }
