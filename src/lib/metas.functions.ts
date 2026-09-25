@@ -36,16 +36,43 @@ function casarLoja(ch: string, stores: { id: string; nome: string; codigo: strin
   return parcial.length === 1 ? parcial[0]!.id : null;
 }
 
-function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
-  const exata = perfis.filter((p) => chave(p.nome) === ch);
+export function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
+  const escopo = perfis.filter((p) => !storeId || !p.store_id || p.store_id === storeId);
+  const exata = escopo.filter((p) => chave(p.nome) === ch);
   if (exata.length === 1) return exata[0]!.id;
   const palavras = (s: string) => chave(s).split(" ").filter((w) => w.length > 1);
-  const alvo = new Set(palavras(ch));
-  const cand = perfis.filter((p) => {
+  const alvo = palavras(ch);
+  // segurança: nome de uma palavra só casa se for o único com esse primeiro nome na loja
+  const semAmbiguidade = (p: { id: string; nome: string }) => {
     const w = palavras(p.nome);
-    return w.length >= 2 && w.every((x) => alvo.has(x)) && (!storeId || !p.store_id || p.store_id === storeId);
+    if (w.length > 1) return true;
+    const primeiro = w[0];
+    return !escopo.some((o) => o.id !== p.id && palavras(o.nome)[0] === primeiro);
+  };
+  // um nome contém o outro (ex.: "Naomi" cadastrado vs "NAOMI ISABEL MANOLESCU DA SILVA" na planilha)
+  const sub = escopo.filter((p) => {
+    const w = palavras(p.nome);
+    if (!w.length || !alvo.length) return false;
+    return w.every((x) => alvo.includes(x)) || alvo.every((x) => w.includes(x));
   });
-  return cand.length === 1 ? cand[0]!.id : null;
+  if (sub.length === 1 && semAmbiguidade(sub[0]!)) return sub[0]!.id;
+  // primeiro + último nome iguais
+  const pontas = (w: string[]) => (w.length ? `${w[0]}|${w[w.length - 1]}` : "");
+  const alvoPontas = pontas(alvo);
+  if (alvo.length >= 2) {
+    const pm = escopo.filter((p) => {
+      const w = palavras(p.nome);
+      return w.length >= 2 && pontas(w) === alvoPontas;
+    });
+    if (pm.length === 1) return pm[0]!.id;
+  }
+  // primeiro nome único dentro da loja
+  const primeiro = alvo[0];
+  if (primeiro) {
+    const pm = escopo.filter((p) => palavras(p.nome)[0] === primeiro);
+    if (pm.length === 1) return pm[0]!.id;
+  }
+  return null;
 }
 
 export const importarQuadroGestao = createServerFn({ method: "POST" })
@@ -91,6 +118,14 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           if (cl?.ignorado) continue;
           consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], storeId);
           consultoresSet.add(`${fch}|${cch}`);
+          if (consultantId && !cl?.user_id) {
+            // grava o vínculo automático e corrige importações anteriores
+            await sb.from("performance_links").upsert(
+              { tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome, user_id: consultantId },
+              { onConflict: "tipo,filial_chave,consultor_chave" },
+            );
+            await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
+          }
           if (!consultantId && !cl && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
             novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
         }
@@ -176,6 +211,13 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
         if (cl?.ignorado) continue;
         consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], lojaId);
         consultoresSet.add(cch);
+        if (consultantId && !cl?.user_id) {
+          await sb.from("performance_links").upsert(
+            { tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome, user_id: consultantId },
+            { onConflict: "tipo,filial_chave,consultor_chave" },
+          );
+          await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
+        }
       }
       const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
       rows.push({
