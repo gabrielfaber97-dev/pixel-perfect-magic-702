@@ -66,6 +66,31 @@ async function criarLoginAuto(perfis: { id: string; nome: string; store_id: stri
   return id;
 }
 
+/** Liga snapshots sem consultor da loja aos logins existentes (pelo nome, inclusive só primeiro nome). */
+export async function religarLoja(storeId: string) {
+  const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+  const [{ data: perfis }, { data: soltos }] = await Promise.all([
+    sb.from("profiles").select("id, nome, store_id").eq("store_id", storeId),
+    sb.from("performance_snapshots").select("filial_chave, consultor_chave, consultor_nome").eq("store_id", storeId).is("consultant_id", null).neq("consultor_chave", ""),
+  ]);
+  const vistos = new Set<string>();
+  let ligados = 0;
+  for (const r of soltos ?? []) {
+    const k = `${r.filial_chave}|${r.consultor_chave}`;
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    const id = casarConsultor(r.consultor_chave, perfis ?? [], storeId);
+    if (!id) continue;
+    await sb.from("performance_links").upsert(
+      { tipo: "consultor", filial_chave: r.filial_chave, consultor_chave: r.consultor_chave, consultor_nome: r.consultor_nome, user_id: id, ignorado: false },
+      { onConflict: "tipo,filial_chave,consultor_chave" },
+    );
+    await sb.from("performance_snapshots").update({ consultant_id: id }).eq("filial_chave", r.filial_chave).eq("consultor_chave", r.consultor_chave).is("consultant_id", null);
+    ligados++;
+  }
+  return ligados;
+}
+
 export function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
   const escopo = perfis.filter((p) => !storeId || !p.store_id || p.store_id === storeId);
   const exata = escopo.filter((p) => chave(p.nome) === ch);
@@ -148,7 +173,7 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           if (cl?.ignorado) continue;
           const lista = (perfis ?? []) as { id: string; nome: string; store_id: string | null }[];
           consultantId = cl?.user_id ?? casarConsultor(cch, lista, storeId);
-          if (!consultantId && !cl && storeId && l.consultor_nome) consultantId = await criarLoginAuto(lista, storeId, l.consultor_nome);
+          if (!consultantId && !cl?.user_id && storeId && l.consultor_nome) consultantId = await criarLoginAuto(lista, storeId, l.consultor_nome);
           consultoresSet.add(`${fch}|${cch}`);
           if (consultantId && !cl?.user_id) {
             // grava o vínculo automático e corrige importações anteriores
@@ -158,7 +183,7 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
             );
             await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
           }
-          if (!consultantId && !cl && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
+          if (!consultantId && !cl?.user_id && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
             novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
         }
         const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
@@ -246,7 +271,7 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
         if (cl?.ignorado) continue;
         const lista = (perfis ?? []) as { id: string; nome: string; store_id: string | null }[];
         consultantId = cl?.user_id ?? casarConsultor(cch, lista, lojaId);
-        if (!consultantId && !cl && l.consultor_nome) consultantId = await criarLoginAuto(lista, lojaId, l.consultor_nome);
+        if (!consultantId && !cl?.user_id && l.consultor_nome) consultantId = await criarLoginAuto(lista, lojaId, l.consultor_nome);
         consultoresSet.add(cch);
         if (consultantId && !cl?.user_id) {
           await sb.from("performance_links").upsert(
@@ -275,6 +300,7 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
     const { error } = await sb.from("performance_snapshots").upsert(rows.slice(i, i + 500).map((r) => ({ ...r, import_id: imp.id })), { onConflict: "reference_date,filial_chave,consultor_chave,pillar_slug" });
     if (error) throw new Error(error.message);
   }
+  await religarLoja(lojaId);
   return { existe: false as const, lojas: lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: 0, erros: 0 };
 }
 
