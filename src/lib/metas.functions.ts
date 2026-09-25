@@ -300,6 +300,7 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
     const { error } = await sb.from("performance_snapshots").upsert(rows.slice(i, i + 500).map((r) => ({ ...r, import_id: imp.id })), { onConflict: "reference_date,filial_chave,consultor_chave,pillar_slug" });
     if (error) throw new Error(error.message);
   }
+  await religarLoja(lojaId);
   return { existe: false as const, lojas: lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: 0, erros: 0 };
 }
 
