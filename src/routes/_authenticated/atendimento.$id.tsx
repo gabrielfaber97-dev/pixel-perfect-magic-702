@@ -11,6 +11,7 @@ import {
   type Atendimento,
 } from "@/lib/dados";
 import { ComparadorParcelamento } from "@/components/Parcelamento";
+import { BuscaSelect } from "@/components/BuscaSelect";
 import { BaseAtiva } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
