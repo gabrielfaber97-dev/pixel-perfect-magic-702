@@ -36,7 +36,7 @@ function casarLoja(ch: string, stores: { id: string; nome: string; codigo: strin
   return parcial.length === 1 ? parcial[0]!.id : null;
 }
 
-function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
+export function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
   const escopo = perfis.filter((p) => !storeId || !p.store_id || p.store_id === storeId);
   const exata = escopo.filter((p) => chave(p.nome) === ch);
   if (exata.length === 1) return exata[0]!.id;
