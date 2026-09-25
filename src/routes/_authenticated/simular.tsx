@@ -42,6 +42,25 @@ function Simular() {
   const [planId, setPlanId] = useState("");
   const [precoManual, setPrecoManual] = useState("");
 
+  const opcoesAparelhos = useMemo(
+    () =>
+      (aparelhos ?? []).map((a) => ({
+        value: a.id,
+        label: `${a.marca} ${a.modelo}${a.memoria ? ` ${a.memoria}` : ""}`,
+        hint: a.preco_avulso != null ? brl(Number(a.preco_avulso)) : undefined,
+      })),
+    [aparelhos],
+  );
+  const opcoesPlanos = useMemo(
+    () =>
+      (planos ?? []).map((p) => ({
+        value: p.id,
+        label: p.nome,
+        hint: p.preco != null ? brl(Number(p.preco)) : undefined,
+      })),
+    [planos],
+  );
+
   const aparelho = aparelhos?.find((a) => a.id === deviceId) ?? null;
   const plano = planos?.find((p) => p.id === planId) ?? null;
   const precoDoPlano = plano
