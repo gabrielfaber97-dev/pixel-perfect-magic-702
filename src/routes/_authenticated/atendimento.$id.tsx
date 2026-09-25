@@ -1,6 +1,7 @@
 import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { AcessoriosManuais } from "@/components/AcessoriosManuais";
 import { toast } from "sonner";
 import { CheckCircle2, ExternalLink, Printer } from "lucide-react";
 import {
