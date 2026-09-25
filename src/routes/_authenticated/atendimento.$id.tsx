@@ -11,6 +11,7 @@ import {
   type Atendimento,
 } from "@/lib/dados";
 import { ComparadorParcelamento } from "@/components/Parcelamento";
+import { BuscaSelect } from "@/components/BuscaSelect";
 import { BaseAtiva } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -318,21 +319,26 @@ function Ficha() {
 
           <Secao titulo="D) Smartphone">
             <div className="space-y-3">
-              <Selecao
-                rotulo="Aparelho"
-                valor={ficha.device_id ?? ""}
-                onMudar={(v) => {
-                  const d = aparelhos?.find((x) => x.id === v);
-                  salvar({
-                    device_id: v || null,
-                    preco_aparelho: d ? ((plano ? precoParaPlano(d.precos_planos, plano.nome)?.preco : undefined) ?? d.preco_com_plano ?? d.preco_avulso ?? null) : null,
-                  });
-                }}
-                opcoes={(aparelhos ?? []).map((d) => ({
-                  valor: d.id,
-                  texto: `${d.marca} ${d.modelo} ${d.memoria ?? ""}`,
-                }))}
-              />
+              <div className="space-y-1.5">
+                <Label>Aparelho</Label>
+                <BuscaSelect
+                  placeholder="Buscar aparelho por nome…"
+                  placeholderBusca="Digite o nome do aparelho…"
+                  value={ficha.device_id ?? ""}
+                  onChange={(v) => {
+                    const d = aparelhos?.find((x) => x.id === v);
+                    salvar({
+                      device_id: v || null,
+                      preco_aparelho: d ? ((plano ? precoParaPlano(d.precos_planos, plano.nome)?.preco : undefined) ?? d.preco_com_plano ?? d.preco_avulso ?? null) : null,
+                    });
+                  }}
+                  opcoes={(aparelhos ?? []).map((d) => ({
+                    value: d.id,
+                    label: `${d.marca} ${d.modelo}${d.memoria ? ` ${d.memoria}` : ""}`,
+                    hint: d.preco_avulso != null ? brl(Number(d.preco_avulso)) : undefined,
+                  }))}
+                />
+              </div>
               <CampoTexto
                 rotulo="Preço do aparelho (R$)"
                 valor={ficha.preco_aparelho != null ? String(ficha.preco_aparelho) : ""}
