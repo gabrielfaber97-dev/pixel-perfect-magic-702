@@ -764,6 +764,41 @@ export type Database = {
         }
         Relationships: []
       }
+      store_invites: {
+        Row: {
+          codigo: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          store_id: string | null
+          usado_em: string | null
+        }
+        Insert: {
+          codigo: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          store_id?: string | null
+          usado_em?: string | null
+        }
+        Update: {
+          codigo?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          store_id?: string | null
+          usado_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_invites_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
           ativa: boolean
@@ -775,6 +810,7 @@ export type Database = {
           id: string
           nome: string
           regiao: string
+          senha_hash: string | null
           uf: string
         }
         Insert: {
@@ -787,6 +823,7 @@ export type Database = {
           id?: string
           nome: string
           regiao?: string
+          senha_hash?: string | null
           uf?: string
         }
         Update: {
@@ -799,6 +836,7 @@ export type Database = {
           id?: string
           nome?: string
           regiao?: string
+          senha_hash?: string | null
           uf?: string
         }
         Relationships: []
@@ -836,7 +874,15 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_gestao: { Args: { _user_id: string }; Returns: boolean }
       set_pin: { Args: { _pin: string; _user_id: string }; Returns: undefined }
+      set_store_password: {
+        Args: { _senha: string; _store_id: string }
+        Returns: undefined
+      }
       verify_pin: { Args: { _pin: string; _user_id: string }; Returns: Json }
+      verify_store_password: {
+        Args: { _codigo: string; _senha: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "consultor" | "gerente" | "administrador"

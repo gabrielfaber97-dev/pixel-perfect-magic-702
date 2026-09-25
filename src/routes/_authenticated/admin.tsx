@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { definirPin } from "@/lib/auth.functions";
 import { ehAdmin, useCatalogo, useConfiguracoes, useSalvarConfiguracao, useSessao, type Papel } from "@/lib/dados";
 import { Atualizacoes } from "@/components/Atualizacoes";
+import { ConvitesLoja } from "@/components/ConvitesLoja";
 import { EditorCatalogo, type CampoEditor } from "@/components/EditorCatalogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -214,7 +215,8 @@ function Admin() {
             resumo={(r) => `${r["nome"]} · ${r["tipo"]}`}
           />
         </TabsContent>
-        <TabsContent value="lojas" className="mt-4">
+        <TabsContent value="lojas" className="mt-4 space-y-4">
+          <ConvitesLoja />
           <EditorCatalogo
             tabela="stores"
             titulo="Lojas e regiões"
