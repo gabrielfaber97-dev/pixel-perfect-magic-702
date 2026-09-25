@@ -70,14 +70,24 @@ function Login() {
         </div>
 
         <div className="mt-8 flex-1 rounded-3xl bg-card p-5 text-card-foreground shadow-raised">
-          {!pronto ? null : loja || modoAdmin ? (
+          {!pronto ? null : modoAdmin ? (
             <>
-              <EscolherConsultor token={loja?.token ?? null} />
+              <AcessoAdmin />
               <button
-                onClick={() => (loja ? salvarLoja(null) : setModoAdmin(false))}
+                onClick={() => setModoAdmin(false)}
                 className="mt-6 w-full text-center text-xs font-medium text-muted-foreground underline"
               >
-                {loja ? "Sair da loja neste aparelho" : "← Voltar para entrada da loja"}
+                ← Voltar para entrada da loja
+              </button>
+            </>
+          ) : loja ? (
+            <>
+              <EscolherConsultor token={loja.token} />
+              <button
+                onClick={() => salvarLoja(null)}
+                className="mt-6 w-full text-center text-xs font-medium text-muted-foreground underline"
+              >
+                Sair da loja neste aparelho
               </button>
             </>
           ) : (
@@ -175,6 +185,39 @@ function AcessoLoja({ onEntrou, onAdmin }: { onEntrou: (l: LojaSalva) => void; o
       <button type="button" onClick={onAdmin} className="w-full pt-2 text-center text-xs text-muted-foreground underline">
         Acesso administrador
       </button>
+    </form>
+  );
+}
+
+function AcessoAdmin() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [carregando, setCarregando] = useState(false);
+
+  async function entrar(e: React.FormEvent) {
+    e.preventDefault();
+    setCarregando(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
+      if (error) return void toast.error("E-mail ou senha incorretos.");
+      navigate({ to: "/inicio", replace: true });
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={entrar} className="space-y-3">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="size-5 text-primary" />
+        <h2 className="text-base font-semibold">ACESSO ADMINISTRADOR</h2>
+      </div>
+      <Campo label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
+      <Campo label="Senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+      <Button type="submit" className="h-12 w-full text-base" disabled={carregando}>
+        {carregando ? <Loader2 className="size-4 animate-spin" /> : "ENTRAR"}
+      </Button>
     </form>
   );
 }
