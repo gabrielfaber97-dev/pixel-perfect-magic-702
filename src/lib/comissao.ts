@@ -22,8 +22,17 @@ export function bonusCaju(mediaVendedor: number | null) {
 
 export type LinhaComissao = { slug: string; nome: string; realizado: number; atingimento: number | null; elegivel: boolean; taxa: number; valor: number; faltaLiberar: number | null; batida: boolean };
 
-export function comissaoPilar(slug: string, meta: number | null, realizado: number | null): LinhaComissao | null {
-  const r = REGRAS[slug];
+/** Aparelhos COM Pitzi: vale quando o vendedor bateu TODAS as metas (inclusive Pitzi). */
+export const APARELHOS_COM_PITZI: RegraPilar = { nome: "Aparelhos (com Pitzi)", taxa: 0.006, taxaMeta: 0.012, elegivel: 0.85 };
+
+/** true quando todos os pilares com regra de comissão estão com meta batida (>= 100%). */
+export function todasBatidas(itens: { slug: string; meta: number | null; realizado: number | null }[]) {
+  const v = itens.filter((x) => REGRAS[x.slug] && x.realizado != null);
+  return v.length > 0 && v.some((x) => x.slug === "seguros") && v.every((x) => x.meta != null && x.meta > 0 && (x.realizado as number) / x.meta >= 1);
+}
+
+export function comissaoPilar(slug: string, meta: number | null, realizado: number | null, comPitzi = false): LinhaComissao | null {
+  const r = slug === "aparelhos" && comPitzi ? APARELHOS_COM_PITZI : REGRAS[slug];
   if (!r || realizado == null) return null;
   const at = meta && meta > 0 ? realizado / meta : null;
   const batida = at != null && at >= 1;
@@ -41,7 +50,8 @@ export function comissaoPilar(slug: string, meta: number | null, realizado: numb
 export function comissaoTotal(
   itens: { slug: string; meta: number | null; realizado: number | null }[],
 ): { total: number; totalProj: number; liberado: boolean; pilarAbaixo: string | null } {
-  const linhas = itens.map((x) => comissaoPilar(x.slug, x.meta, x.realizado)).filter((x): x is LinhaComissao => x != null);
+  const cp = todasBatidas(itens);
+  const linhas = itens.map((x) => comissaoPilar(x.slug, x.meta, x.realizado, cp)).filter((x): x is LinhaComissao => x != null);
   // pilarAbaixo = primeiro pilar com mínimo de elegibilidade que está abaixo de 85%
   const pilarAbaixo = linhas.find((l) => {
     const min = REGRAS[l.slug]?.elegivel;

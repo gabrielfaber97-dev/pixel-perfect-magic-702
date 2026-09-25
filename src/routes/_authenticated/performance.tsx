@@ -10,7 +10,7 @@ import { brl } from "@/lib/money";
 import { calcular, corProjecao, corStatus, dificuldade, type Cor, type Indicador, type Pilar } from "@/lib/metas";
 import { GestaoMetas, usePilares } from "@/components/GestaoMetas";
 import { cn } from "@/lib/utils";
-import { bonusCaju, comissaoPilar, comissaoTotal } from "@/lib/comissao";
+import { bonusCaju, comissaoPilar, comissaoTotal, todasBatidas } from "@/lib/comissao";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/performance")({
@@ -182,7 +182,9 @@ function Performance() {
 }
 
 function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media: number | null }) {
-  const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao) })).filter((x) => x.l);
+  const cpReal = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })));
+  const cpProj = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })));
+  const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado, cpReal), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao, cpProj) })).filter((x) => x.l);
   if (!linhas.length) return null;
   const calc = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })));
   const calcProj = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })));
