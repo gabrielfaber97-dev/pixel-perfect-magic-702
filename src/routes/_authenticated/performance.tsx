@@ -10,7 +10,7 @@ import { brl } from "@/lib/money";
 import { calcular, corProjecao, corStatus, dificuldade, type Cor, type Indicador, type Pilar } from "@/lib/metas";
 import { GestaoMetas, usePilares } from "@/components/GestaoMetas";
 import { cn } from "@/lib/utils";
-import { bonusCaju, comissaoPilar } from "@/lib/comissao";
+import { bonusCaju, comissaoPilar, comissaoTotal } from "@/lib/comissao";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/performance")({
