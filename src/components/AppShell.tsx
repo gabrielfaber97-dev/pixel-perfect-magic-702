@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="flex-1 px-4 pb-24 pt-4 md:px-8 md:pb-10">{children}</main>
 
-        <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
+        <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-6 border-t bg-card md:hidden">
           {menuInferior.map((item) => {
             const ativo = pathname.startsWith(item.to);
             return (
