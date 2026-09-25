@@ -119,7 +119,7 @@ function lerAba(nome: string, aoa: unknown[][], pilares: Pilar[]): LojaLida | st
     add(String(bruto).trim(), row);
     if (linhas.length > antes) consultores.push(String(bruto).trim());
   }
-  return { filial_nome: filial, data, dias_mes: dias.mes!, dias_realizados: dias.real!, dias_restantes: dias.rest!, consultores, linhas };
+  return { filial_nome: filial, data, dias_mes: dias["mes"] ?? null, dias_realizados: dias["real"] ?? null, dias_restantes: dias["rest"] ?? null, consultores, linhas };
 }
 
 export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<QuadroLido> {
