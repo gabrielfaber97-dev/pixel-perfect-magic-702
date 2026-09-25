@@ -623,13 +623,11 @@ function ResumoOferta({
   totais,
   plano,
   aparelho,
-  internet,
 }: {
   ficha: Atendimento;
   totais: { totalA: number; totalB: number; totalC: number; totalF: number; totalPlano: number; totalProdutos: number };
   plano: string | null;
   aparelho: string | null;
-  internet: string | null;
 }) {
   const parcela =
     ficha.forma_pagamento && ficha.preco_aparelho != null
@@ -642,7 +640,6 @@ function ResumoOferta({
         <Linha rotulo="Cliente" valor={ficha.cliente_nome || "—"} />
         <Linha rotulo="Plano" valor={plano ? `${plano} — ${brl(totais.totalA)}/mês` : "—"} />
         <Linha rotulo="Pacotes adicionais" valor={brl(totais.totalB)} />
-        <Linha rotulo="Internet" valor={internet ? `${internet} — ${brl(totais.totalC)}/mês` : "—"} />
         <Linha rotulo="Aparelho" valor={aparelho ? `${aparelho} — ${brl(Number(ficha.preco_aparelho ?? 0))}` : "—"} />
         <Linha
           rotulo="Forma de pagamento"
