@@ -1,6 +1,7 @@
 import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { AcessoriosManuais } from "@/components/AcessoriosManuais";
 import { toast } from "sonner";
 import { CheckCircle2, ExternalLink, Printer } from "lucide-react";
 import {
@@ -79,7 +80,6 @@ function Ficha() {
   const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null; precos_planos: Record<string, number> | null }>("devices", "marca");
   const { data: internets } = useCatalogo<{ id: string; nome: string; preco: number | null; velocidade: string | null }>("internet_plans", "nome");
   const { data: servicos } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("services", "nome");
-  const { data: acessorios } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("accessories", "nome");
 
   const [etapa, setEtapa] = useState(0);
   const [parabens, setParabens] = useState(false);
@@ -414,20 +414,10 @@ function Ficha() {
           </Secao>
 
           <Secao titulo="F) Acessórios">
-            <div className="flex flex-wrap gap-2">
-              {(acessorios ?? [])
-                .filter((a) => a.ativo)
-                .map((a) => (
-                  <Pilula
-                    key={a.id}
-                    ativo={(ficha.acessorios ?? []).some((i) => i.id === a.id)}
-                    onClick={() => alternarItem("acessorios", { id: a.id, nome: a.nome, preco: Number(a.preco ?? 0) })}
-                  >
-                    {a.nome} {a.preco != null ? `· ${brl(Number(a.preco))}` : ""}
-                  </Pilula>
-                ))}
-              {(acessorios ?? []).length === 0 && <p className="text-xs text-muted-foreground">{SEM_INFORMACAO}</p>}
-            </div>
+            <AcessoriosManuais
+              itens={(ficha.acessorios ?? []) as Item[]}
+              onChange={(lista) => salvar({ acessorios: lista })}
+            />
             <Total rotulo="TOTAL F" valor={totais.totalF} />
           </Secao>
         </>
