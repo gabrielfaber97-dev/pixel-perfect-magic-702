@@ -21,7 +21,7 @@ const importSchema = z.object({
       dias_mes: n,
       dias_realizados: n,
       dias_restantes: n,
-      linhas: z.array(z.object({ consultor_nome: z.string().nullable(), pilar: z.string(), meta: n, realizado: n, tendencia: n })),
+      linhas: z.array(z.object({ consultor_nome: z.string().nullable(), pilar: z.string(), meta: n, realizado: n, tendencia: n, ating_medio: n.optional(), ranking: n.optional(), ranking_total: n.optional() })),
     }),
   ),
 });
@@ -151,6 +151,9 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           meta: l.meta,
           realizado: l.realizado,
           tendencia_planilha: l.tendencia,
+          ating_medio_planilha: l.ating_medio ?? null,
+          ranking_geral: l.ranking ?? null,
+          ranking_total: l.ranking_total ?? null,
           dias_mes: loja.dias_mes,
           dias_realizados: loja.dias_realizados,
           dias_restantes: loja.dias_restantes,
@@ -232,7 +235,7 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
       rows.push({
         reference_date: data.reference_date, filial_nome: loja.filial_nome, filial_chave: fch, store_id: lojaId,
         consultor_nome: l.consultor_nome, consultor_chave: cch, consultant_id: consultantId, pillar_slug: l.pilar,
-        meta: l.meta, realizado: l.realizado, tendencia_planilha: l.tendencia, dias_mes: loja.dias_mes,
+        meta: l.meta, realizado: l.realizado, tendencia_planilha: l.tendencia, ating_medio_planilha: l.ating_medio ?? null, ranking_geral: l.ranking ?? null, ranking_total: l.ranking_total ?? null, dias_mes: loja.dias_mes,
         dias_realizados: loja.dias_realizados, dias_restantes: loja.dias_restantes, falta: c.falta,
         atingimento: c.atingimento, necessidade_diaria: c.necessidade, media_diaria: c.media, projecao: c.projecao, projecao_pct: c.projecaoPct,
       });

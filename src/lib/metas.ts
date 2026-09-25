@@ -22,7 +22,7 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export type LinhaLida = { consultor_nome: string | null; pilar: string; meta: number | null; realizado: number | null; tendencia: number | null };
+export type LinhaLida = { consultor_nome: string | null; pilar: string; meta: number | null; realizado: number | null; tendencia: number | null; ating_medio?: number | null; ranking?: number | null; ranking_total?: number | null };
 export type LojaLida = {
   filial_nome: string;
   data: string | null;
@@ -82,6 +82,7 @@ function lerAba(nome: string, aoa: unknown[][], pilares: Pilar[]): LojaLida | st
     const k = chave(String(v));
     inicios.push({ col: c, g: GRUPOS[k] ?? null });
   });
+  const colAting = h.findIndex((v) => chave(String(v ?? "")).startsWith("ATING MEDIO"));
   const sub = aoa[hdr + 1] ?? [];
   const cols: { col: number; g: "meta" | "realizado" | "tendencia"; pilar: string }[] = [];
   sub.forEach((v, c) => {
@@ -103,6 +104,7 @@ function lerAba(nome: string, aoa: unknown[][], pilares: Pilar[]): LojaLida | st
       porPilar.set(c.pilar, l);
     }
     const vals = [...porPilar.values()];
+    if (colAting >= 0) for (const v of vals) v.ating_medio = num(row[colAting]);
     if (vals.every((l) => l.meta == null && l.realizado == null)) return;
     linhas.push(...vals);
   };
@@ -144,6 +146,39 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
     if (typeof r === "string") erros.push(r);
     else lojas.push(r);
   }
+  // Ranking geral (aba "Ranking Consultores", bloco RANKING CONSULTORES (METAS))
+  try {
+    const rn = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames.find((n) => chave(n) === "RANKING CONSULTORES");
+    if (rn) {
+      const wr = XLSX.read(buf, { type: "array", sheets: [rn], cellFormula: false, cellStyles: false }).Sheets[rn];
+      const aoa = wr ? XLSX.utils.sheet_to_json<unknown[]>(wr, { header: 1, raw: true, defval: null }) : [];
+      let cRank = -1, cNome = -1, r0 = -1;
+      for (let r = 0; r < Math.min(aoa.length, 10) && r0 < 0; r++) {
+        const row = aoa[r] ?? [];
+        for (let c = 0; c < row.length; c++) {
+          if (chave(String(row[c] ?? "")) === "RANK" && chave(String(row[c + 1] ?? "")) === "CONSULTOR" && chave(String(row[c + 3] ?? "")).startsWith("ATING MEDIO")) {
+            cRank = c; cNome = c + 1; r0 = r; break;
+          }
+        }
+      }
+      if (r0 >= 0) {
+        const mapa = new Map<string, number>();
+        for (let r = r0 + 1; r < aoa.length; r++) {
+          const row = aoa[r] ?? [];
+          const pos = num(row[cRank]);
+          const nm = row[cNome];
+          if (pos == null || typeof nm !== "string" || !nm.trim()) continue;
+          const k = chave(nm);
+          if (!mapa.has(k)) mapa.set(k, pos);
+        }
+        const total = mapa.size;
+        for (const l of lojas) for (const x of l.linhas) if (x.consultor_nome) {
+          const pos = mapa.get(chave(x.consultor_nome));
+          if (pos != null) { x.ranking = pos; x.ranking_total = total; }
+        }
+      }
+    }
+  } catch { /* ranking é opcional */ }
   const cont = new Map<string, number>();
   for (const l of lojas) if (l.data) cont.set(l.data, (cont.get(l.data) ?? 0) + 1);
   const reference_date = [...cont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
