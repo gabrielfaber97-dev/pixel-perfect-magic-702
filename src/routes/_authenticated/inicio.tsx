@@ -10,9 +10,10 @@ import {
   Scale,
   Smartphone,
   TrendingUp,
+  Users,
   Zap,
 } from "lucide-react";
-import { useAtendimentos, useCriarAtendimento, useSessao } from "@/lib/dados";
+import { ehGestao, useAtendimentos, useCriarAtendimento, useSessao } from "@/lib/dados";
 import { BaseAtiva } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 
@@ -68,6 +69,13 @@ function Inicio() {
       <Button onClick={iniciar} disabled={criar.isPending} className="h-20 w-full rounded-2xl text-lg font-bold">
         <Flame className="size-6" /> INICIAR ATENDIMENTO
       </Button>
+
+      {ehGestao(sessao?.papeis) && (
+        <Link to="/equipe" className="card-grande flex items-center gap-3 border-primary p-4 text-sm font-semibold">
+          <Users className="size-5 text-primary" />
+          Cadastrar consultores de vendas da loja
+        </Link>
+      )}
 
       {lembretes.length > 0 && (
         <Link to="/clientes" className="card-grande flex items-center gap-3 border-primary p-4 text-sm font-semibold">
