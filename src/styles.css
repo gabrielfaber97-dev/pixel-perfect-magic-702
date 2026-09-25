@@ -166,3 +166,32 @@
   box-shadow: var(--shadow-card);
   border: 1px solid var(--border);
 }
+
+/* Animações da comparação por IA */
+@keyframes subir-suave {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pop-vencedor {
+  0% { transform: scale(0.9); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes brilho-ia {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.62 0.17 252 / 0%); }
+  50% { box-shadow: 0 0 24px 2px oklch(0.62 0.17 252 / 35%); }
+}
+@keyframes digitar-pontos {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@utility anim-subir {
+  animation: subir-suave 0.5s ease-out both;
+}
+@utility anim-pop {
+  animation: pop-vencedor 0.45s ease-out both;
+}
+@utility anim-brilho {
+  animation: brilho-ia 1.6s ease-in-out infinite;
+}

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Plus, X, Trophy, MessageCircle, Hand, ShieldQuestion, Loader2 } from "lucide-react";
@@ -87,7 +87,31 @@ function Comparar() {
         {m.isError && <p className="text-sm text-destructive">Não foi possível comparar agora. Tente de novo.</p>}
       </div>
 
-      {r && <Resultado r={r} />}
+      {m.isPending && <CarregandoIA />}
+      {r && !m.isPending && <Resultado key={JSON.stringify(validos)} r={r} />}
+    </div>
+  );
+}
+
+const ETAPAS_IA = ["Identificando os aparelhos…", "Buscando especificações…", "Comparando ponto a ponto…", "Montando a abordagem de venda…"];
+
+function CarregandoIA() {
+  const [etapa, setEtapa] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setEtapa((e) => (e + 1) % ETAPAS_IA.length), 2200);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="card-grande anim-brilho flex flex-col items-center gap-4 p-8 text-center">
+      <div className="relative">
+        <Sparkles className="size-10 animate-pulse text-primary" />
+      </div>
+      <p key={etapa} className="anim-subir text-sm font-medium">{ETAPAS_IA[etapa]}</p>
+      <div className="flex gap-1.5">
+        {ETAPAS_IA.map((_, i) => (
+          <span key={i} className={`h-1.5 rounded-full transition-all duration-500 ${i <= etapa ? "w-8 bg-primary" : "w-3 bg-muted"}`} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -98,7 +122,7 @@ function Resultado({ r }: { r: ComparacaoIA }) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {r.aparelhos.map((a, i) => (
-          <div key={i} className={`card-grande p-4 ${i === 0 ? "" : "border-primary"}`}>
+          <div key={i} className={`card-grande anim-subir p-4 ${i === 0 ? "" : "border-primary"}`} style={{ animationDelay: `${i * 120}ms` }}>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{i === 0 ? "Atual do cliente" : "Opção da loja"}</p>
             <p className="font-bold">{a.nome}</p>
             <p className="text-xs text-muted-foreground">{a.ano}</p>
@@ -111,12 +135,12 @@ function Resultado({ r }: { r: ComparacaoIA }) {
         <div className="card-grande space-y-3 p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold"><Trophy className="size-5 text-primary" /> Principais pontos</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {destaques.map((p) => (
-              <div key={p.tema} className="rounded-2xl bg-accent p-4 text-accent-foreground">
+            {destaques.map((p, pi) => (
+              <div key={p.tema} className="anim-subir rounded-2xl bg-accent p-4 text-accent-foreground" style={{ animationDelay: `${400 + pi * 150}ms` }}>
                 <p className="text-sm font-bold uppercase">{p.tema}</p>
                 <div className="mt-2 space-y-1 text-sm">
                   {p.valores.map((v, i) => (
-                    <p key={i} className={p.vencedor === i ? "font-bold text-primary" : "opacity-80"}>
+                    <p key={i} className={p.vencedor === i ? "anim-pop inline-block font-bold text-primary" : "opacity-80"} style={p.vencedor === i ? { animationDelay: `${700 + pi * 150}ms` } : undefined}>
                       {r.aparelhos[i]?.nome}: {v} {p.vencedor === i && "✓"}
                     </p>
                   ))}
@@ -129,13 +153,17 @@ function Resultado({ r }: { r: ComparacaoIA }) {
       )}
 
       {r.ganhos.length > 0 && (
-        <div className="card-grande p-4">
+        <div className="card-grande anim-subir p-4" style={{ animationDelay: "500ms" }}>
           <h2 className="text-lg font-bold">O que o cliente ganha na troca</h2>
-          <ul className="mt-2 space-y-1 text-sm">{r.ganhos.map((g) => <li key={g}>✓ {g}</li>)}</ul>
+          <ul className="mt-2 space-y-1 text-sm">
+            {r.ganhos.map((g, i) => (
+              <li key={g} className="anim-subir" style={{ animationDelay: `${600 + i * 100}ms` }}>✓ {g}</li>
+            ))}
+          </ul>
         </div>
       )}
 
-      <div className="card-grande space-y-4 p-4">
+      <div className="card-grande anim-subir space-y-4 p-4" style={{ animationDelay: "700ms" }}>
         <h2 className="flex items-center gap-2 text-lg font-bold"><MessageCircle className="size-5 text-primary" /> Como apresentar ao cliente</h2>
         <p className="rounded-2xl bg-secondary p-4 text-sm italic">"{r.abordagem.abertura}"</p>
         <ul className="space-y-1 text-sm">{r.abordagem.argumentos.map((a) => <li key={a}>• {a}</li>)}</ul>
@@ -157,7 +185,7 @@ function Resultado({ r }: { r: ComparacaoIA }) {
         <p className="rounded-2xl bg-primary p-4 text-sm font-medium text-primary-foreground">{r.abordagem.fechamento}</p>
       </div>
 
-      <div className="card-grande overflow-x-auto p-0">
+      <div className="card-grande anim-subir overflow-x-auto p-0" style={{ animationDelay: "850ms" }}>
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="border-b bg-secondary/60">
