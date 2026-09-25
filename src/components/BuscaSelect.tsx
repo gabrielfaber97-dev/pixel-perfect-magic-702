@@ -11,7 +11,7 @@ import {
 import { ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Opcao = { value: string; label: string; hint?: string };
+type Opcao = { value: string; label: string; hint?: string | undefined };
 
 /**
  * Select com busca por nome. Mostra um botão que abre uma lista filtrável.
