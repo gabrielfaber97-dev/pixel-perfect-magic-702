@@ -204,6 +204,13 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
         if (cl?.ignorado) continue;
         consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], lojaId);
         consultoresSet.add(cch);
+        if (consultantId && !cl?.user_id) {
+          await sb.from("performance_links").upsert(
+            { tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome, user_id: consultantId },
+            { onConflict: "tipo,filial_chave,consultor_chave" },
+          );
+          await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
+        }
       }
       const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
       rows.push({
