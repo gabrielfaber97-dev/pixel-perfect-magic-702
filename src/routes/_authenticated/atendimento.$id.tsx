@@ -79,7 +79,6 @@ function Ficha() {
   const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null; precos_planos: Record<string, number> | null }>("devices", "marca");
   const { data: internets } = useCatalogo<{ id: string; nome: string; preco: number | null; velocidade: string | null }>("internet_plans", "nome");
   const { data: servicos } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("services", "nome");
-  const { data: acessorios } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("accessories", "nome");
 
   const [etapa, setEtapa] = useState(0);
   const [parabens, setParabens] = useState(false);
