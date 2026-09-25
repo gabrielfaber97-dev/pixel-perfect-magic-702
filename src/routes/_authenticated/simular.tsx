@@ -43,16 +43,19 @@ function Simular() {
 
   const aparelho = aparelhos?.find((a) => a.id === deviceId) ?? null;
   const plano = planos?.find((p) => p.id === planId) ?? null;
+  const precoDoPlano = plano
+    ? (precoParaPlano(aparelho?.precos_planos, plano.nome)?.preco ?? null)
+    : (aparelho?.preco_com_plano ?? null);
   const precoBase = precoManual
     ? Number(precoManual.replace(",", "."))
     : plano
-      ? (precoParaPlano(aparelho?.precos_planos, plano.nome)?.preco ?? null)
+      ? precoDoPlano
       : (aparelho?.preco_com_plano ?? aparelho?.preco_avulso ?? null);
 
   const cfg = config?.parcelamento ?? CONFIG_PARCELAMENTO_FALLBACK;
   const economia =
-    aparelho?.preco_avulso != null && aparelho?.preco_com_plano != null
-      ? Number(aparelho.preco_avulso) - Number(aparelho.preco_com_plano)
+    aparelho?.preco_avulso != null && precoDoPlano != null
+      ? Number(aparelho.preco_avulso) - Number(precoDoPlano)
       : null;
 
   return (
@@ -110,7 +113,13 @@ function Simular() {
           <Info titulo="Preço avulso" valor={aparelho?.preco_avulso != null ? brl(Number(aparelho.preco_avulso)) : null} />
           <Info
             titulo="Preço com plano"
-            valor={aparelho?.preco_com_plano != null ? brl(Number(aparelho.preco_com_plano)) : null}
+            valor={
+              precoDoPlano != null
+                ? brl(Number(precoDoPlano))
+                : aparelho && plano
+                  ? SEM_INFORMACAO
+                  : null
+            }
           />
           <Info titulo="Economia" valor={economia != null ? brl(economia) : null} />
         </div>
