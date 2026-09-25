@@ -60,6 +60,7 @@ function ind(s: Snap | undefined): Indicador {
   return calcular(s?.meta != null ? Number(s.meta) : null, s?.realizado != null ? Number(s.realizado) : null, num(s?.dias_mes), num(s?.dias_realizados), num(s?.dias_restantes));
 }
 const num = (v: unknown) => (v == null ? null : Number(v));
+const fmtDia = (v: unknown) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
 
 function mesAtual() {
   const d = new Date();
@@ -219,8 +220,8 @@ function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Mini t="Última atualização" v={dataBR(ultima)} />
-        <Mini t="Dias realizados" v={`${base.dias_realizados ?? "—"} de ${base.dias_mes ?? "—"}`} />
-        <Mini t="Dias restantes" v={String(base.dias_restantes ?? "—")} />
+        <Mini t="Dias realizados" v={`${fmtDia(base.dias_realizados)} de ${fmtDia(base.dias_mes)}`} />
+        <Mini t="Dias restantes" v={fmtDia(base.dias_restantes)} />
         <Mini t="Ritmo esperado" v={pct(ritmo, 0)} />
       </div>
 
@@ -358,7 +359,7 @@ function CardPilar({ p, s, i, loja }: { p: Pilar; s: Snap; i: Indicador; loja: b
         <dt className="text-muted-foreground">{loja ? "Meta loja" : "Meta"}</dt><dd className="text-right font-medium">{brl(i.meta)}</dd>
         <dt className="text-muted-foreground">Realizado</dt><dd className="text-right font-medium">{i.realizado == null ? "Sem dado" : brl(i.realizado)}</dd>
         <dt className="text-muted-foreground">{i.superada ? "Meta superada em" : "Falta"}</dt><dd className={cn("text-right font-medium", i.superada ? "text-success" : "")}>{brl(i.superada ?? i.falta)}</dd>
-        <dt className="text-muted-foreground">Dias restantes</dt><dd className="text-right font-medium">{s.dias_restantes ?? "—"}</dd>
+        <dt className="text-muted-foreground">Dias restantes</dt><dd className="text-right font-medium">{fmtDia(s.dias_restantes)}</dd>
         <dt className="text-muted-foreground">Precisa por dia</dt>
         <dd className="text-right font-bold">{i.batida ? "Meta atingida ✓" : i.necessidade == null ? (i.meta == null ? "—" : "Período encerrado") : brl(i.necessidade)}</dd>
         <dt className="text-muted-foreground">Tendência (planilha)</dt><dd className="text-right font-medium">{pct(s.tendencia_planilha != null ? Number(s.tendencia_planilha) : null)}</dd>

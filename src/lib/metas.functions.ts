@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calcular, chave } from "./metas";
+import { calcular, chave, diasPonderados, tipoLoja } from "./metas";
 
 type Ctx = { supabase: any; userId: string };
 async function exigirAdmin(ctx: Ctx) {
@@ -186,7 +186,8 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           if (!consultantId && !cl?.user_id && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
             novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
         }
-        const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
+        const dp = diasPonderados(data.reference_date, tipoLoja(loja.filial_nome));
+        const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes);
         rows.push({
           reference_date: data.reference_date,
           filial_nome: loja.filial_nome,
@@ -202,9 +203,9 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           ating_medio_planilha: l.ating_medio ?? null,
           ranking_geral: l.ranking ?? null,
           ranking_total: l.ranking_total ?? null,
-          dias_mes: loja.dias_mes,
-          dias_realizados: loja.dias_realizados,
-          dias_restantes: loja.dias_restantes,
+          dias_mes: dp.dias_mes,
+          dias_realizados: dp.dias_realizados,
+          dias_restantes: dp.dias_restantes,
           falta: c.falta,
           atingimento: c.atingimento,
           necessidade_diaria: c.necessidade,
@@ -281,12 +282,13 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
           await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
         }
       }
-      const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
+      const dp = diasPonderados(data.reference_date, tipoLoja(loja.filial_nome));
+        const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes);
       rows.push({
         reference_date: data.reference_date, filial_nome: loja.filial_nome, filial_chave: fch, store_id: lojaId,
         consultor_nome: l.consultor_nome, consultor_chave: cch, consultant_id: consultantId, pillar_slug: l.pilar,
-        meta: l.meta, realizado: l.realizado, tendencia_planilha: l.tendencia, ating_medio_planilha: l.ating_medio ?? null, ranking_geral: l.ranking ?? null, ranking_total: l.ranking_total ?? null, dias_mes: loja.dias_mes,
-        dias_realizados: loja.dias_realizados, dias_restantes: loja.dias_restantes, falta: c.falta,
+        meta: l.meta, realizado: l.realizado, tendencia_planilha: l.tendencia, ating_medio_planilha: l.ating_medio ?? null, ranking_geral: l.ranking ?? null, ranking_total: l.ranking_total ?? null, dias_mes: dp.dias_mes,
+        dias_realizados: dp.dias_realizados, dias_restantes: dp.dias_restantes, falta: c.falta,
         atingimento: c.atingimento, necessidade_diaria: c.necessidade, media_diaria: c.media, projecao: c.projecao, projecao_pct: c.projecaoPct,
       });
     }
