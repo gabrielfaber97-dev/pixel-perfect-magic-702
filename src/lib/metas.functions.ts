@@ -42,13 +42,20 @@ export function casarConsultor(ch: string, perfis: { id: string; nome: string; s
   if (exata.length === 1) return exata[0]!.id;
   const palavras = (s: string) => chave(s).split(" ").filter((w) => w.length > 1);
   const alvo = palavras(ch);
+  // segurança: nome de uma palavra só casa se for o único com esse primeiro nome na loja
+  const semAmbiguidade = (p: { id: string; nome: string }) => {
+    const w = palavras(p.nome);
+    if (w.length > 1) return true;
+    const primeiro = w[0];
+    return !escopo.some((o) => o.id !== p.id && palavras(o.nome)[0] === primeiro);
+  };
   // um nome contém o outro (ex.: "Naomi" cadastrado vs "NAOMI ISABEL MANOLESCU DA SILVA" na planilha)
   const sub = escopo.filter((p) => {
     const w = palavras(p.nome);
     if (!w.length || !alvo.length) return false;
     return w.every((x) => alvo.includes(x)) || alvo.every((x) => w.includes(x));
   });
-  if (sub.length === 1) return sub[0]!.id;
+  if (sub.length === 1 && semAmbiguidade(sub[0]!)) return sub[0]!.id;
   // primeiro + último nome iguais
   const pontas = (w: string[]) => (w.length ? `${w[0]}|${w[w.length - 1]}` : "");
   const alvoPontas = pontas(alvo);
