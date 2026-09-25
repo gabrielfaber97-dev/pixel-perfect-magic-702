@@ -153,13 +153,17 @@ function Resultado({ r }: { r: ComparacaoIA }) {
       )}
 
       {r.ganhos.length > 0 && (
-        <div className="card-grande p-4">
+        <div className="card-grande anim-subir p-4" style={{ animationDelay: "500ms" }}>
           <h2 className="text-lg font-bold">O que o cliente ganha na troca</h2>
-          <ul className="mt-2 space-y-1 text-sm">{r.ganhos.map((g) => <li key={g}>✓ {g}</li>)}</ul>
+          <ul className="mt-2 space-y-1 text-sm">
+            {r.ganhos.map((g, i) => (
+              <li key={g} className="anim-subir" style={{ animationDelay: `${600 + i * 100}ms` }}>✓ {g}</li>
+            ))}
+          </ul>
         </div>
       )}
 
-      <div className="card-grande space-y-4 p-4">
+      <div className="card-grande anim-subir space-y-4 p-4" style={{ animationDelay: "700ms" }}>
         <h2 className="flex items-center gap-2 text-lg font-bold"><MessageCircle className="size-5 text-primary" /> Como apresentar ao cliente</h2>
         <p className="rounded-2xl bg-secondary p-4 text-sm italic">"{r.abordagem.abertura}"</p>
         <ul className="space-y-1 text-sm">{r.abordagem.argumentos.map((a) => <li key={a}>• {a}</li>)}</ul>
@@ -181,7 +185,7 @@ function Resultado({ r }: { r: ComparacaoIA }) {
         <p className="rounded-2xl bg-primary p-4 text-sm font-medium text-primary-foreground">{r.abordagem.fechamento}</p>
       </div>
 
-      <div className="card-grande overflow-x-auto p-0">
+      <div className="card-grande anim-subir overflow-x-auto p-0" style={{ animationDelay: "850ms" }}>
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="border-b bg-secondary/60">
