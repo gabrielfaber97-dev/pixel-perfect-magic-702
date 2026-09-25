@@ -184,15 +184,21 @@ function Performance() {
 function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media: number | null }) {
   const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao) })).filter((x) => x.l);
   if (!linhas.length) return null;
-  const total = linhas.reduce((s, x) => s + x.l!.valor, 0);
-  const totalProj = linhas.reduce((s, x) => s + (x.proj?.valor ?? 0), 0);
+  const calc = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })));
+  const calcProj = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })));
+  const total = calc.total;
+  const totalProj = calcProj.liberado ? calcProj.total : calc.total;
   const caju = bonusCaju(media);
   return (
     <section className="card-grande overflow-hidden">
-      <div className="bg-primary p-4 text-primary-foreground">
+      <div className={cn("p-4 text-primary-foreground", calc.liberado ? "bg-primary" : "bg-muted-foreground")}>
         <p className="text-xs font-semibold uppercase tracking-wide opacity-80">Minha comissão até agora</p>
-        <p className="text-3xl font-bold">{brl(total)}</p>
-        <p className="mt-1 text-sm opacity-90">Se continuar nesse ritmo, fecha o mês com <b>{brl(totalProj)}</b></p>
+        <p className="text-3xl font-bold">{calc.liberado ? brl(total) : "Bloqueada"}</p>
+        <p className="mt-1 text-sm opacity-90">
+          {calc.liberado
+            ? <>Se continuar nesse ritmo, fecha o mês com <b>{brl(totalProj)}</b></>
+            : <>A comissão só é liberada quando <b>todos os pilares</b> atingem 85% da meta. Falta em: <b>{calc.pilarAbaixo}</b>.</>}
+        </p>
       </div>
       <ul className="divide-y text-sm">
         {linhas.map(({ l }) => (
@@ -202,10 +208,10 @@ function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media
               <p className="text-xs text-muted-foreground">
                 {l!.elegivel
                   ? `${(l!.taxa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% de ${brl(l!.realizado)}${l!.batida ? " · meta batida, comissão dobrada" : ""}`
-                  : `Liberado a partir de 85% da meta — faltam ${brl(l!.faltaLiberar ?? 0)}`}
+                  : `Abaixo de 85% da meta — faltam ${brl(l!.faltaLiberar ?? 0)}`}
               </p>
             </div>
-            <span className={cn("whitespace-nowrap font-bold", !l!.elegivel && "text-muted-foreground")}>{brl(l!.valor)}</span>
+            <span className={cn("whitespace-nowrap font-bold", (!l!.elegivel || !calc.liberado) && "text-muted-foreground")}>{brl(calc.liberado ? l!.valor : 0)}</span>
           </li>
         ))}
         <li className="flex items-center justify-between gap-3 bg-secondary p-3">
@@ -213,10 +219,10 @@ function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media
             <p className="font-medium">Bônus CAJU (se a loja bater 100% de atingimento médio)</p>
             <p className="text-xs text-muted-foreground">85–99%: R$ 200 · 100–119%: R$ 500 · acima de 120%: R$ 700</p>
           </div>
-          <span className="whitespace-nowrap font-bold">{brl(caju)}</span>
+          <span className="whitespace-nowrap font-bold">{brl(calc.liberado ? caju : 0)}</span>
         </li>
       </ul>
-      <p className="p-3 text-xs text-muted-foreground">Valores estimados pela tabela de comissão, já com DSR. Portabilidade, DACC e Meu TIM não entram porque não estão na planilha.</p>
+      <p className="p-3 text-xs text-muted-foreground">Valores estimados pela tabela de comissão, já com DSR. A comissão só é liberada quando todos os pilares estão em 85% ou mais. Portabilidade, DACC e Meu TIM não entram porque não estão na planilha.</p>
     </section>
   );
 }
