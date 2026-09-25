@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Delete, Loader2, ShieldCheck, Store } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -180,10 +180,11 @@ function AcessoLoja({ onEntrou, onAdmin }: { onEntrou: (l: LojaSalva) => void; o
 }
 
 function Campo({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
+  const id = useId();
   return (
     <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
-      <Input className="h-11" {...props} />
+      <Label htmlFor={id} className="text-xs">{label}</Label>
+      <Input id={id} className="h-11" {...props} />
     </div>
   );
 }

@@ -88,12 +88,12 @@ function Equipe() {
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
-            <Label className="text-xs">Nome</Label>
-            <Input className="h-11" value={nome} onChange={(e) => setNome(e.target.value)} />
+            <Label htmlFor="eq-nome" className="text-xs">Nome</Label>
+            <Input id="eq-nome" className="h-11" value={nome} onChange={(e) => setNome(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">PIN (4 ou 6 dígitos)</Label>
-            <Input className="h-11" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <Label htmlFor="eq-pin" className="text-xs">PIN (4 ou 6 dígitos)</Label>
+            <Input id="eq-pin" className="h-11" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm">
