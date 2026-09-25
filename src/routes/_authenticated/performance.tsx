@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowLeft, Bell, Loader2, Target, Trophy } from "lucide-react";
+import { ArrowLeft, Bell, Loader2, Target, Trophy, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ehAdmin, useSessao } from "@/lib/dados";
 import { brl } from "@/lib/money";
