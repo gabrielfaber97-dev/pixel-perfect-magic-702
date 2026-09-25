@@ -1,0 +1,162 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { calcular, chave } from "./metas";
+
+type Ctx = { supabase: any; userId: string };
+async function exigirAdmin(ctx: Ctx) {
+  const { data } = await ctx.supabase.rpc("is_admin", { _user_id: ctx.userId });
+  if (!data) throw new Error("Apenas administradores podem importar o Quadro de Gestão.");
+}
+
+const n = z.number().nullable();
+const importSchema = z.object({
+  arquivo: z.string(),
+  reference_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  substituir: z.boolean(),
+  erros: z.array(z.string()),
+  lojas: z.array(
+    z.object({
+      filial_nome: z.string(),
+      dias_mes: n,
+      dias_realizados: n,
+      dias_restantes: n,
+      linhas: z.array(z.object({ consultor_nome: z.string().nullable(), pilar: z.string(), meta: n, realizado: n, tendencia: n })),
+    }),
+  ),
+});
+
+function casarLoja(ch: string, stores: { id: string; nome: string; codigo: string | null }[]) {
+  const exata = stores.find((s) => chave(s.nome) === ch || chave(s.codigo) === ch);
+  if (exata) return exata.id;
+  const parcial = stores.filter((s) => {
+    const k = chave(s.nome);
+    return k.length > 3 && (k.includes(ch) || ch.includes(k));
+  });
+  return parcial.length === 1 ? parcial[0]!.id : null;
+}
+
+function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
+  const exata = perfis.filter((p) => chave(p.nome) === ch);
+  if (exata.length === 1) return exata[0]!.id;
+  const palavras = (s: string) => chave(s).split(" ").filter((w) => w.length > 1);
+  const alvo = new Set(palavras(ch));
+  const cand = perfis.filter((p) => {
+    const w = palavras(p.nome);
+    return w.length >= 2 && w.every((x) => alvo.has(x)) && (!storeId || !p.store_id || p.store_id === storeId);
+  });
+  return cand.length === 1 ? cand[0]!.id : null;
+}
+
+export const importarQuadroGestao = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => importSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    const { data: existente } = await sb.from("performance_imports").select("id").eq("reference_date", data.reference_date).limit(1);
+    if (existente?.length && !data.substituir) return { existe: true as const };
+    if (existente?.length) {
+      await sb.from("performance_snapshots").delete().eq("reference_date", data.reference_date);
+      await sb.from("performance_imports").delete().eq("reference_date", data.reference_date);
+    }
+    const [{ data: stores }, { data: perfis }, { data: links }] = await Promise.all([
+      sb.from("stores").select("id, nome, codigo"),
+      sb.from("profiles").select("id, nome, store_id"),
+      sb.from("performance_links").select("*"),
+    ]);
+    const linkMap = new Map<string, any>((links ?? []).map((l: any) => [`${l.tipo}|${l.filial_chave}|${l.consultor_chave}`, l]));
+    const novosLinks: any[] = [];
+    const consultoresSet = new Set<string>();
+    const rows: any[] = [];
+    for (const loja of data.lojas) {
+      const fch = chave(loja.filial_nome);
+      const lk = linkMap.get(`loja|${fch}|`);
+      const storeId: string | null = lk?.store_id ?? casarLoja(fch, stores ?? []);
+      if (!storeId && !lk) novosLinks.push({ tipo: "loja", filial_chave: fch, consultor_chave: "", filial_nome: loja.filial_nome });
+      for (const l of loja.linhas) {
+        const cch = l.consultor_nome ? chave(l.consultor_nome) : "";
+        let consultantId: string | null = null;
+        if (cch) {
+          const cl = linkMap.get(`consultor|${fch}|${cch}`);
+          if (cl?.ignorado) continue;
+          consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], storeId);
+          consultoresSet.add(`${fch}|${cch}`);
+          if (!consultantId && !cl && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
+            novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
+        }
+        const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
+        rows.push({
+          reference_date: data.reference_date,
+          filial_nome: loja.filial_nome,
+          filial_chave: fch,
+          store_id: storeId,
+          consultor_nome: l.consultor_nome,
+          consultor_chave: cch,
+          consultant_id: consultantId,
+          pillar_slug: l.pilar,
+          meta: l.meta,
+          realizado: l.realizado,
+          tendencia_planilha: l.tendencia,
+          dias_mes: loja.dias_mes,
+          dias_realizados: loja.dias_realizados,
+          dias_restantes: loja.dias_restantes,
+          falta: c.falta,
+          atingimento: c.atingimento,
+          necessidade_diaria: c.necessidade,
+          media_diaria: c.media,
+          projecao: c.projecao,
+          projecao_pct: c.projecaoPct,
+        });
+      }
+    }
+    const pendentesTotal = (links ?? []).filter((l: any) => !l.ignorado && !l.user_id && !l.store_id).length + novosLinks.length;
+    const { data: imp, error: e1 } = await sb
+      .from("performance_imports")
+      .insert({
+        arquivo: data.arquivo,
+        reference_date: data.reference_date,
+        uploaded_by: context.userId,
+        status: data.erros.length ? "concluida_com_avisos" : "concluida",
+        lojas: data.lojas.length,
+        consultores: consultoresSet.size,
+        registros: rows.length,
+        pendencias: pendentesTotal,
+        erros: data.erros,
+      })
+      .select("id")
+      .single();
+    if (e1) throw new Error(e1.message);
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await sb.from("performance_snapshots").upsert(
+        rows.slice(i, i + 500).map((r) => ({ ...r, import_id: imp.id })),
+        { onConflict: "reference_date,filial_chave,consultor_chave,pillar_slug" },
+      );
+      if (error) throw new Error(error.message);
+    }
+    if (novosLinks.length) await sb.from("performance_links").upsert(novosLinks, { onConflict: "tipo,filial_chave,consultor_chave", ignoreDuplicates: true });
+    return { existe: false as const, lojas: data.lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: pendentesTotal, erros: data.erros.length };
+  });
+
+export const resolverPendencia = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), user_id: z.string().uuid().nullable(), store_id: z.string().uuid().nullable(), ignorar: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context);
+    const sb = context.supabase;
+    const { data: l, error } = await sb
+      .from("performance_links")
+      .update({ user_id: data.user_id, store_id: data.store_id, ignorado: data.ignorar })
+      .eq("id", data.id)
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    if (l.tipo === "loja") {
+      await sb.from("performance_snapshots").update({ store_id: data.store_id }).eq("filial_chave", l.filial_chave);
+    } else if (data.ignorar) {
+      await sb.from("performance_snapshots").delete().eq("filial_chave", l.filial_chave).eq("consultor_chave", l.consultor_chave);
+    } else {
+      await sb.from("performance_snapshots").update({ consultant_id: data.user_id }).eq("filial_chave", l.filial_chave).eq("consultor_chave", l.consultor_chave);
+    }
+    return { ok: true };
+  });

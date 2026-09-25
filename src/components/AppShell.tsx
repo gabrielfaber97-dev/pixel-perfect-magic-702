@@ -15,6 +15,7 @@ import {
   History,
   TrendingUp,
   Users,
+  Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,7 @@ const menuPrincipal = [
   { to: "/simular", label: "Simular", icon: Calculator },
   { to: "/treinamento", label: "Treinamento", icon: GraduationCap },
   { to: "/desempenho", label: "Meu desempenho", icon: TrendingUp },
+  { to: "/performance", label: "Metas e performance", icon: Target },
 ];
 
 const menuInferior = [
