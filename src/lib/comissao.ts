@@ -32,3 +32,23 @@ export function comissaoPilar(slug: string, meta: number | null, realizado: numb
   const faltaLiberar = !elegivel && meta ? Math.max(0, meta * r.elegivel! - realizado) : null;
   return { slug, nome: r.nome, realizado, atingimento: at, elegivel, taxa, valor: elegivel ? realizado * taxa : 0, faltaLiberar, batida };
 }
+
+/**
+ * A comissão só é liberada quando TODOS os pilares com mínimo de elegibilidade
+ * estão em 85% ou mais. Se qualquer pilar ficar abaixo de 85%, nada é liberado.
+ * Retorna o total liberado (0 se bloqueado), o total projetado e o motivo do bloqueio.
+ */
+export function comissaoTotal(
+  itens: { slug: string; meta: number | null; realizado: number | null }[],
+): { total: number; totalProj: number; liberado: boolean; pilarAbaixo: string | null } {
+  const linhas = itens.map((x) => comissaoPilar(x.slug, x.meta, x.realizado)).filter((x): x is LinhaComissao => x != null);
+  // pilarAbaixo = primeiro pilar com mínimo de elegibilidade que está abaixo de 85%
+  const pilarAbaixo = linhas.find((l) => {
+    const min = REGRAS[l.slug]?.elegivel;
+    return min != null && l.atingimento != null && l.atingimento < min;
+  });
+  const liberado = !pilarAbaixo;
+  const total = liberado ? linhas.reduce((s, x) => s + x.valor, 0) : 0;
+  const totalProj = linhas.reduce((s, x) => s + x.valor, 0); // valor que teria se liberado
+  return { total, totalProj, liberado, pilarAbaixo: pilarAbaixo?.nome ?? null };
+}
