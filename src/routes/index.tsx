@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useState } from "react";
-import { Delete, Loader2, ShieldCheck, Store } from "lucide-react";
+import { Delete, Eye, EyeOff, Loader2, ShieldCheck, Store } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { entrarComPin, entrarSemPin, listarConsultores } from "@/lib/auth.functions";
@@ -224,10 +224,27 @@ function AcessoAdmin() {
 
 function Campo({ label, ...props }: { label: string } & React.ComponentProps<typeof Input>) {
   const id = useId();
+  const [mostrar, setMostrar] = useState(false);
+  const isPassword = props.type === "password";
+  const type = isPassword ? (mostrar ? "text" : "password") : props.type;
+  const { type: _omit, ...rest } = props;
   return (
     <div className="space-y-1">
       <Label htmlFor={id} className="text-xs">{label}</Label>
-      <Input id={id} className="h-11" {...props} />
+      <div className="relative">
+        <Input id={id} className="h-11 pr-10" type={type} {...rest} />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setMostrar(!mostrar)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            aria-label={mostrar ? "Ocultar senha" : "Mostrar senha"}
+            tabIndex={-1}
+          >
+            {mostrar ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
