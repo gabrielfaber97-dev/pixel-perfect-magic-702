@@ -649,6 +649,7 @@ export type Database = {
       }
       performance_snapshots: {
         Row: {
+          ating_medio_planilha: number | null
           atingimento: number | null
           consultant_id: string | null
           consultor_chave: string
@@ -668,12 +669,15 @@ export type Database = {
           pillar_slug: string
           projecao: number | null
           projecao_pct: number | null
+          ranking_geral: number | null
+          ranking_total: number | null
           realizado: number | null
           reference_date: string
           store_id: string | null
           tendencia_planilha: number | null
         }
         Insert: {
+          ating_medio_planilha?: number | null
           atingimento?: number | null
           consultant_id?: string | null
           consultor_chave?: string
@@ -693,12 +697,15 @@ export type Database = {
           pillar_slug: string
           projecao?: number | null
           projecao_pct?: number | null
+          ranking_geral?: number | null
+          ranking_total?: number | null
           realizado?: number | null
           reference_date: string
           store_id?: string | null
           tendencia_planilha?: number | null
         }
         Update: {
+          ating_medio_planilha?: number | null
           atingimento?: number | null
           consultant_id?: string | null
           consultor_chave?: string
@@ -718,6 +725,8 @@ export type Database = {
           pillar_slug?: string
           projecao?: number | null
           projecao_pct?: number | null
+          ranking_geral?: number | null
+          ranking_total?: number | null
           realizado?: number | null
           reference_date?: string
           store_id?: string | null

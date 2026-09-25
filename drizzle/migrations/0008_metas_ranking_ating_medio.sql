@@ -1,0 +1,1 @@
+ALTER TABLE public.performance_snapshots ADD COLUMN IF NOT EXISTS ating_medio_planilha numeric, ADD COLUMN IF NOT EXISTS ranking_geral integer, ADD COLUMN IF NOT EXISTS ranking_total integer;
