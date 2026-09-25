@@ -1,9 +1,10 @@
 import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useConfiguracoes, useCatalogo } from "@/lib/dados";
 import { ComparadorParcelamento } from "@/components/Parcelamento";
 import { BaseAtiva } from "@/components/AppShell";
+import { BuscaSelect } from "@/components/BuscaSelect";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { brl, SEM_INFORMACAO } from "@/lib/money";
