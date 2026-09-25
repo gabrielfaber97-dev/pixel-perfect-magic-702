@@ -26,7 +26,7 @@ const importSchema = z.object({
   ),
 });
 
-function casarLoja(ch: string, stores: { id: string; nome: string; codigo: string | null }[]) {
+export function casarLoja(ch: string, stores: { id: string; nome: string; codigo: string | null }[]) {
   const exata = stores.find((s) => chave(s.nome) === ch || chave(s.codigo) === ch);
   if (exata) return exata.id;
   // casamento por palavras: todas as palavras do nome mais curto precisam estar no outro
