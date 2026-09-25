@@ -26,7 +26,7 @@ export function usePilares() {
   });
 }
 
-export function GestaoMetas() {
+export function GestaoMetas({ daLoja = false }: { daLoja?: boolean }) {
   const qc = useQueryClient();
   const pilares = usePilares();
   const importar = useServerFn(importarQuadroGestao);
@@ -144,9 +144,9 @@ export function GestaoMetas() {
         )}
       </section>
 
-      <Pendencias />
+      {!daLoja && <Pendencias />}
 
-      <section className="card-grande space-y-3 p-5">
+      {!daLoja && <section className="card-grande space-y-3 p-5">
         <p className="flex items-center gap-1.5 font-semibold"><History className="size-4" /> Histórico de importações</p>
         {!imports.data?.length && <p className="text-sm text-muted-foreground">Nenhuma importação ainda.</p>}
         <ul className="space-y-1.5">
@@ -159,7 +159,7 @@ export function GestaoMetas() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }

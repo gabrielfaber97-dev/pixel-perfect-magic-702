@@ -52,7 +52,16 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => importSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await exigirAdmin(context);
+    const { data: ehAdm } = await context.supabase.rpc("is_admin", { _user_id: context.userId });
+    let minhaLoja: string | null = null;
+    if (!ehAdm) {
+      const { data: gest } = await context.supabase.rpc("is_gestao", { _user_id: context.userId });
+      if (!gest) throw new Error("Apenas gerentes e administradores podem importar metas.");
+      const { data: ml } = await context.supabase.rpc("my_store_id", { _user_id: context.userId });
+      if (!ml) throw new Error("Seu login não está vinculado a uma loja.");
+      minhaLoja = ml as string;
+    }
+    if (minhaLoja) return importarDaLoja(data, context.userId, minhaLoja);
     const sb = context.supabase;
     const { data: existente } = await sb.from("performance_imports").select("id").eq("reference_date", data.reference_date).limit(1);
     if (existente?.length && !data.substituir) return { existe: true as const };
@@ -137,6 +146,58 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
     if (novosLinks.length) await sb.from("performance_links").upsert(novosLinks, { onConflict: "tipo,filial_chave,consultor_chave", ignoreDuplicates: true });
     return { existe: false as const, lojas: data.lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: pendentesTotal, erros: data.erros.length };
   });
+
+async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string, lojaId: string) {
+  const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+  const [{ data: stores }, { data: perfis }, { data: links }] = await Promise.all([
+    sb.from("stores").select("id, nome, codigo"),
+    sb.from("profiles").select("id, nome, store_id").eq("store_id", lojaId),
+    sb.from("performance_links").select("*"),
+  ]);
+  const linkMap = new Map<string, any>((links ?? []).map((l: any) => [`${l.tipo}|${l.filial_chave}|${l.consultor_chave}`, l]));
+  let lojas = data.lojas.filter((l) => {
+    const fch = chave(l.filial_nome);
+    return (linkMap.get(`loja|${fch}|`)?.store_id ?? casarLoja(fch, stores ?? [])) === lojaId;
+  });
+  if (!lojas.length && data.lojas.length === 1) lojas = data.lojas;
+  if (!lojas.length) throw new Error("A planilha não tem dados da sua loja.");
+  const { data: existente } = await sb.from("performance_snapshots").select("id").eq("reference_date", data.reference_date).eq("store_id", lojaId).limit(1);
+  if (existente?.length && !data.substituir) return { existe: true as const };
+  if (existente?.length) await sb.from("performance_snapshots").delete().eq("reference_date", data.reference_date).eq("store_id", lojaId);
+  const consultoresSet = new Set<string>();
+  const rows: any[] = [];
+  for (const loja of lojas) {
+    const fch = chave(loja.filial_nome);
+    for (const l of loja.linhas) {
+      const cch = l.consultor_nome ? chave(l.consultor_nome) : "";
+      let consultantId: string | null = null;
+      if (cch) {
+        const cl = linkMap.get(`consultor|${fch}|${cch}`);
+        if (cl?.ignorado) continue;
+        consultantId = cl?.user_id ?? casarConsultor(cch, perfis ?? [], lojaId);
+        consultoresSet.add(cch);
+      }
+      const c = calcular(l.meta, l.realizado, loja.dias_mes, loja.dias_realizados, loja.dias_restantes);
+      rows.push({
+        reference_date: data.reference_date, filial_nome: loja.filial_nome, filial_chave: fch, store_id: lojaId,
+        consultor_nome: l.consultor_nome, consultor_chave: cch, consultant_id: consultantId, pillar_slug: l.pilar,
+        meta: l.meta, realizado: l.realizado, tendencia_planilha: l.tendencia, dias_mes: loja.dias_mes,
+        dias_realizados: loja.dias_realizados, dias_restantes: loja.dias_restantes, falta: c.falta,
+        atingimento: c.atingimento, necessidade_diaria: c.necessidade, media_diaria: c.media, projecao: c.projecao, projecao_pct: c.projecaoPct,
+      });
+    }
+  }
+  const { data: imp, error: e1 } = await sb.from("performance_imports").insert({
+    arquivo: data.arquivo, reference_date: data.reference_date, uploaded_by: userId,
+    status: "concluida", lojas: lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: 0, erros: [],
+  }).select("id").single();
+  if (e1) throw new Error(e1.message);
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await sb.from("performance_snapshots").upsert(rows.slice(i, i + 500).map((r) => ({ ...r, import_id: imp.id })), { onConflict: "reference_date,filial_chave,consultor_chave,pillar_slug" });
+    if (error) throw new Error(error.message);
+  }
+  return { existe: false as const, lojas: lojas.length, consultores: consultoresSet.size, registros: rows.length, pendencias: 0, erros: 0 };
+}
 
 export const resolverPendencia = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
