@@ -29,11 +29,20 @@ const importSchema = z.object({
 function casarLoja(ch: string, stores: { id: string; nome: string; codigo: string | null }[]) {
   const exata = stores.find((s) => chave(s.nome) === ch || chave(s.codigo) === ch);
   if (exata) return exata.id;
-  const parcial = stores.filter((s) => {
-    const k = chave(s.nome);
-    return k.length > 3 && (k.includes(ch) || ch.includes(k));
-  });
-  return parcial.length === 1 ? parcial[0]!.id : null;
+  // casamento por palavras: todas as palavras do nome mais curto precisam estar no outro
+  // (ex.: "LIMEIRA SHOPPING" casa com "SHOPPING PATIO LIMEIRA", mas NUNCA com "LIMEIRA CENTRO")
+  const tok = (s: string) => chave(s).split(" ").filter((w) => w.length > 1);
+  const alvo = tok(ch);
+  if (alvo.length) {
+    const parcial = stores.filter((s) => {
+      const k = tok(s.nome);
+      if (!k.length) return false;
+      const [menor, maior] = k.length <= alvo.length ? [k, alvo] : [alvo, k];
+      return menor.every((w) => maior.includes(w));
+    });
+    if (parcial.length === 1) return parcial[0]!.id;
+  }
+  return null;
 }
 
 export function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
