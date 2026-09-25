@@ -561,6 +561,212 @@ export type Database = {
         }
         Relationships: []
       }
+      performance_imports: {
+        Row: {
+          arquivo: string
+          consultores: number
+          created_at: string
+          erros: Json
+          id: string
+          lojas: number
+          pendencias: number
+          reference_date: string
+          registros: number
+          status: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          arquivo: string
+          consultores?: number
+          created_at?: string
+          erros?: Json
+          id?: string
+          lojas?: number
+          pendencias?: number
+          reference_date: string
+          registros?: number
+          status?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          arquivo?: string
+          consultores?: number
+          created_at?: string
+          erros?: Json
+          id?: string
+          lojas?: number
+          pendencias?: number
+          reference_date?: string
+          registros?: number
+          status?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      performance_links: {
+        Row: {
+          consultor_chave: string
+          consultor_nome: string | null
+          filial_chave: string
+          filial_nome: string | null
+          id: string
+          ignorado: boolean
+          store_id: string | null
+          tipo: string
+          user_id: string | null
+        }
+        Insert: {
+          consultor_chave?: string
+          consultor_nome?: string | null
+          filial_chave: string
+          filial_nome?: string | null
+          id?: string
+          ignorado?: boolean
+          store_id?: string | null
+          tipo: string
+          user_id?: string | null
+        }
+        Update: {
+          consultor_chave?: string
+          consultor_nome?: string | null
+          filial_chave?: string
+          filial_nome?: string | null
+          id?: string
+          ignorado?: boolean
+          store_id?: string | null
+          tipo?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "performance_links_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      performance_snapshots: {
+        Row: {
+          atingimento: number | null
+          consultant_id: string | null
+          consultor_chave: string
+          consultor_nome: string | null
+          created_at: string
+          dias_mes: number | null
+          dias_realizados: number | null
+          dias_restantes: number | null
+          falta: number | null
+          filial_chave: string
+          filial_nome: string
+          id: string
+          import_id: string | null
+          media_diaria: number | null
+          meta: number | null
+          necessidade_diaria: number | null
+          pillar_slug: string
+          projecao: number | null
+          projecao_pct: number | null
+          realizado: number | null
+          reference_date: string
+          store_id: string | null
+          tendencia_planilha: number | null
+        }
+        Insert: {
+          atingimento?: number | null
+          consultant_id?: string | null
+          consultor_chave?: string
+          consultor_nome?: string | null
+          created_at?: string
+          dias_mes?: number | null
+          dias_realizados?: number | null
+          dias_restantes?: number | null
+          falta?: number | null
+          filial_chave: string
+          filial_nome: string
+          id?: string
+          import_id?: string | null
+          media_diaria?: number | null
+          meta?: number | null
+          necessidade_diaria?: number | null
+          pillar_slug: string
+          projecao?: number | null
+          projecao_pct?: number | null
+          realizado?: number | null
+          reference_date: string
+          store_id?: string | null
+          tendencia_planilha?: number | null
+        }
+        Update: {
+          atingimento?: number | null
+          consultant_id?: string | null
+          consultor_chave?: string
+          consultor_nome?: string | null
+          created_at?: string
+          dias_mes?: number | null
+          dias_realizados?: number | null
+          dias_restantes?: number | null
+          falta?: number | null
+          filial_chave?: string
+          filial_nome?: string
+          id?: string
+          import_id?: string | null
+          media_diaria?: number | null
+          meta?: number | null
+          necessidade_diaria?: number | null
+          pillar_slug?: string
+          projecao?: number | null
+          projecao_pct?: number | null
+          realizado?: number | null
+          reference_date?: string
+          store_id?: string | null
+          tendencia_planilha?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "performance_snapshots_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "performance_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "performance_snapshots_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pillars: {
+        Row: {
+          aliases: string[]
+          ativo: boolean
+          id: string
+          nome: string
+          ordem: number
+          slug: string
+        }
+        Insert: {
+          aliases?: string[]
+          ativo?: boolean
+          id?: string
+          nome: string
+          ordem?: number
+          slug: string
+        }
+        Update: {
+          aliases?: string[]
+          ativo?: boolean
+          id?: string
+          nome?: string
+          ordem?: number
+          slug?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           beneficios: string | null
@@ -873,6 +1079,7 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_gestao: { Args: { _user_id: string }; Returns: boolean }
+      my_store_id: { Args: { _user_id: string }; Returns: string }
       set_pin: { Args: { _pin: string; _user_id: string }; Returns: undefined }
       set_store_password: {
         Args: { _senha: string; _store_id: string }

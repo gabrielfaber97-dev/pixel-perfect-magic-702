@@ -50,6 +50,13 @@
       "when": 1790351371646,
       "tag": "0006_store_login",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790364659396,
+      "tag": "0007_gestao_metas",
+      "breakpoints": true
     }
   ]
 }
