@@ -1,6 +1,6 @@
 import { precoParaPlano } from "@/lib/precos";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AcessoriosManuais } from "@/components/AcessoriosManuais";
 import { toast } from "sonner";
 import { CheckCircle2, ExternalLink, Printer } from "lucide-react";
@@ -78,7 +78,6 @@ function Ficha() {
 
   const { data: planos } = useCatalogo<{ id: string; nome: string; preco: number | null; regiao: string | null; fidelizacao: string | null; gb: string | null; beneficios: string | null; status: string }>("plans", "nome");
   const { data: aparelhos } = useCatalogo<{ id: string; marca: string; modelo: string; memoria: string | null; preco_avulso: number | null; preco_com_plano: number | null; precos_planos: Record<string, number> | null }>("devices", "marca");
-  const { data: internets } = useCatalogo<{ id: string; nome: string; preco: number | null; velocidade: string | null }>("internet_plans", "nome");
   const { data: servicos } = useCatalogo<{ id: string; nome: string; preco: number | null; ativo: boolean }>("services", "nome");
 
   const [etapa, setEtapa] = useState(0);
@@ -88,14 +87,13 @@ function Ficha() {
 
   const plano = planos?.find((p) => p.id === ficha?.plan_id) ?? null;
   const aparelho = aparelhos?.find((d) => d.id === ficha?.device_id) ?? null;
-  const internet = internets?.find((i) => i.id === ficha?.internet_plan_id) ?? null;
 
   const totais = useMemo(() => {
     const servicosSel = (ficha?.servicos ?? []) as Item[];
     const acessoriosSel = (ficha?.acessorios ?? []) as Item[];
     const totalA = Number(plano?.preco ?? 0);
     const totalB = servicosSel.reduce((s, i) => s + Number(i.preco ?? 0), 0);
-    const totalC = Number(internet?.preco ?? 0);
+    const totalC = 0;
     const totalF = acessoriosSel.reduce((s, i) => s + Number(i.preco ?? 0), 0);
     const precoAparelho = Number(ficha?.preco_aparelho ?? 0);
     const protecao = Number(ficha?.protecao_valor ?? 0);
@@ -105,10 +103,14 @@ function Ficha() {
       totalB,
       totalC,
       totalF,
-      totalPlano: totalA + totalB + totalC,
+      totalPlano: totalA + totalB,
       totalProdutos: precoAparelho + protecao + seguro + totalF,
     };
-  }, [ficha, plano, internet]);
+  }, [ficha, plano]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [etapa]);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando ficha…</p>;
   if (!ficha) return <p className="text-sm text-destructive">Ficha não encontrada.</p>;
@@ -301,20 +303,7 @@ function Ficha() {
               {(servicos ?? []).length === 0 && <p className="text-xs text-muted-foreground">{SEM_INFORMACAO}</p>}
             </div>
             <Total rotulo="TOTAL B" valor={totais.totalB} />
-          </Secao>
-
-          <Secao titulo="C) Internet residencial">
-            <Selecao
-              rotulo="Plano de internet"
-              valor={ficha.internet_plan_id ?? ""}
-              onMudar={(v) => salvar({ internet_plan_id: v || null })}
-              opcoes={(internets ?? []).map((i) => ({
-                valor: i.id,
-                texto: `${i.nome}${i.velocidade ? ` · ${i.velocidade}` : ""}${i.preco != null ? ` — ${brl(Number(i.preco))}` : ""}`,
-              }))}
-            />
-            <Total rotulo="TOTAL C" valor={totais.totalC} />
-            <Total rotulo="TOTAL PLANO TIM (A+B+C)" valor={totais.totalPlano} destaque />
+            <Total rotulo="TOTAL PLANO TIM (A+B)" valor={totais.totalPlano} destaque />
           </Secao>
 
           <Secao titulo="D) Smartphone">
@@ -423,7 +412,7 @@ function Ficha() {
         </>
       )}
 
-      {etapa === 3 && <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} internet={internet?.nome ?? null} />}
+      {etapa === 3 && <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />}
 
       {etapa === 4 && (
         <>
@@ -455,7 +444,7 @@ function Ficha() {
 
       {etapa === 5 && (
         <>
-          <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} internet={internet?.nome ?? null} />
+          <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />
           <Secao titulo="Resultado do atendimento">
             <div className="grid gap-2 sm:grid-cols-3">
               <Button onClick={() => finalizar("VENDA")}>VENDA REALIZADA</Button>
@@ -634,13 +623,11 @@ function ResumoOferta({
   totais,
   plano,
   aparelho,
-  internet,
 }: {
   ficha: Atendimento;
   totais: { totalA: number; totalB: number; totalC: number; totalF: number; totalPlano: number; totalProdutos: number };
   plano: string | null;
   aparelho: string | null;
-  internet: string | null;
 }) {
   const parcela =
     ficha.forma_pagamento && ficha.preco_aparelho != null
@@ -653,7 +640,6 @@ function ResumoOferta({
         <Linha rotulo="Cliente" valor={ficha.cliente_nome || "—"} />
         <Linha rotulo="Plano" valor={plano ? `${plano} — ${brl(totais.totalA)}/mês` : "—"} />
         <Linha rotulo="Pacotes adicionais" valor={brl(totais.totalB)} />
-        <Linha rotulo="Internet" valor={internet ? `${internet} — ${brl(totais.totalC)}/mês` : "—"} />
         <Linha rotulo="Aparelho" valor={aparelho ? `${aparelho} — ${brl(Number(ficha.preco_aparelho ?? 0))}` : "—"} />
         <Linha
           rotulo="Forma de pagamento"
