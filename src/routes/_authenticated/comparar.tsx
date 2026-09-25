@@ -122,7 +122,7 @@ function Resultado({ r }: { r: ComparacaoIA }) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {r.aparelhos.map((a, i) => (
-          <div key={i} className={`card-grande p-4 ${i === 0 ? "" : "border-primary"}`}>
+          <div key={i} className={`card-grande anim-subir p-4 ${i === 0 ? "" : "border-primary"}`} style={{ animationDelay: `${i * 120}ms` }}>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{i === 0 ? "Atual do cliente" : "Opção da loja"}</p>
             <p className="font-bold">{a.nome}</p>
             <p className="text-xs text-muted-foreground">{a.ano}</p>
@@ -135,12 +135,12 @@ function Resultado({ r }: { r: ComparacaoIA }) {
         <div className="card-grande space-y-3 p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold"><Trophy className="size-5 text-primary" /> Principais pontos</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {destaques.map((p) => (
-              <div key={p.tema} className="rounded-2xl bg-accent p-4 text-accent-foreground">
+            {destaques.map((p, pi) => (
+              <div key={p.tema} className="anim-subir rounded-2xl bg-accent p-4 text-accent-foreground" style={{ animationDelay: `${400 + pi * 150}ms` }}>
                 <p className="text-sm font-bold uppercase">{p.tema}</p>
                 <div className="mt-2 space-y-1 text-sm">
                   {p.valores.map((v, i) => (
-                    <p key={i} className={p.vencedor === i ? "font-bold text-primary" : "opacity-80"}>
+                    <p key={i} className={p.vencedor === i ? "anim-pop inline-block font-bold text-primary" : "opacity-80"} style={p.vencedor === i ? { animationDelay: `${700 + pi * 150}ms` } : undefined}>
                       {r.aparelhos[i]?.nome}: {v} {p.vencedor === i && "✓"}
                     </p>
                   ))}
