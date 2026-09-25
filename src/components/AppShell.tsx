@@ -41,6 +41,7 @@ const menuInferior = [
   { to: "/atendimentos", label: "Atender", icon: ClipboardList },
   { to: "/simular", label: "Simular", icon: Calculator },
   { to: "/comparar", label: "Comparar", icon: Scale },
+  { to: "/performance", label: "Metas", icon: Target },
   { to: "/perfil", label: "Perfil", icon: User },
 ];
 
