@@ -68,7 +68,9 @@ Compare os aparelhos abaixo. O PRIMEIRO é o aparelho atual do cliente; os demai
 Aparelhos: ${data.aparelhos.map((a, i) => `${i + 1}. ${a}`).join(" | ")}
 ${data.perfil ? `O cliente valoriza: ${data.perfil}` : ""}
 Regras:
-- Use especificações técnicas reais e conhecidas. Se não tiver certeza de um dado, escreva "não confirmado". Nunca invente.
+- Primeiro identifique o modelo exato de cada aparelho, mesmo que o nome venha abreviado, com erro de digitação ou sem marca (ex.: "a15" = Samsung Galaxy A15, "ip 13" = Apple iPhone 13, "moto g84" = Motorola Moto G84 5G, "redmi note 13" = Xiaomi Redmi Note 13). Em "nome" escreva o nome oficial completo.
+- Use as especificações oficiais de lançamento do fabricante (ficha técnica do modelo vendido no Brasil). Preencha todos os campos com valores concretos (ex.: "6,1\" OLED 60Hz", "5000 mAh", "50 MP f/1.8"). Pense com cuidado e confira cada número.
+- Só escreva "não confirmado" quando o dado realmente não existir ou o modelo for desconhecido; nunca invente.
 - NÃO fale de preços.
 - "pontos": 8 a 12 temas (tela, processador/desempenho, câmera principal, zoom, selfie, bateria, carregamento, armazenamento/RAM, 5G, resistência à água, atualizações de sistema, etc.). "valores" na mesma ordem dos aparelhos, curtos. "vencedor" = índice (0 a n-1) do melhor ou null se empate. "destaque" = true nos 3 a 4 pontos que mais convencem o cliente.
 - "ganhos": frases curtas do que o cliente ganha trocando o 1º pelo 2º.
@@ -84,7 +86,7 @@ Tudo em português do Brasil. Responda em json.`;
         input: prompt,
         stream: true,
         store: false,
-        reasoning: { effort: "low" },
+        reasoning: { effort: "high" },
         text: { format: { type: "json_schema", name: "comparacao", strict: true, schema: SCHEMA } },
       }),
     });
