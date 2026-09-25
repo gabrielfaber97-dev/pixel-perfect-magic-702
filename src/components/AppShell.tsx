@@ -14,6 +14,7 @@ import {
   LogOut,
   History,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const itens = [
     ...menuPrincipal,
+    ...(ehGestao(sessao?.papeis) ? [{ to: "/equipe", label: "Equipe da loja", icon: Users }] : []),
     ...(ehGestao(sessao?.papeis) ? [{ to: "/relatorios", label: "Relatórios", icon: BarChart3 }] : []),
     ...(ehAdmin(sessao?.papeis) ? [{ to: "/admin", label: "Administração", icon: Settings }] : []),
   ];
