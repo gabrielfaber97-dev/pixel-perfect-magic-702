@@ -40,6 +40,9 @@ type Snap = {
   dias_mes: number | null;
   dias_realizados: number | null;
   dias_restantes: number | null;
+  ating_medio_planilha?: number | null;
+  ranking_geral?: number | null;
+  ranking_total?: number | null;
 };
 
 const pct = (v: number | null | undefined, d = 1) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d })}%`);
@@ -93,7 +96,7 @@ function Performance() {
     queryFn: async () => {
       let q = supabase
         .from("performance_snapshots")
-        .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes")
+        .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes, ating_medio_planilha, ranking_geral, ranking_total")
         .order("reference_date", { ascending: true })
         .limit(10000);
       if (minhaLoja) q = q.eq("store_id", minhaLoja.id);
@@ -161,7 +164,7 @@ function Performance() {
           <p className="text-sm">{gerente ? "Toque em Subir planilha de metas para enviar o Quadro de Gestão da sua loja." : "Seus números aparecem depois que o Quadro de Gestão for importado e seu nome estiver vinculado ao seu login."}</p>
         </div>
       ) : (
-        <Painel rows={alvo} ultima={ultima} anterior={anterior} pilares={pls} loja={verLoja} />
+        <Painel rows={alvo} ultima={ultima} anterior={anterior} pilares={pls} loja={verLoja} equipe={verLoja ? doMes.filter((r) => r.reference_date === ultima && r.consultor_chave) : []} abrir={(c) => navigate({ search: { ...search, consultor: c } })} />
       )}
 
       {verLoja && ultima && (
@@ -176,7 +179,18 @@ function Performance() {
   );
 }
 
-function Painel({ rows, ultima, anterior, pilares, loja }: { rows: Snap[]; ultima: string; anterior?: string | undefined; pilares: Pilar[]; loja: boolean }) {
+function mediaConsultor(rows: Snap[], pilares: Pilar[]) {
+  const pl = rows.find((r) => r.ating_medio_planilha != null)?.ating_medio_planilha;
+  if (pl != null) return Number(pl);
+  const l = pilares.map((p) => ind(rows.find((r) => r.pillar_slug === p.slug)).atingimento).filter((v): v is number => v != null);
+  return l.length ? l.reduce((s, v) => s + Math.min(v, 2), 0) / l.length : null;
+}
+function rankingDe(rows: Snap[]) {
+  const r = rows.find((x) => x.ranking_geral != null);
+  return r ? { pos: Number(r.ranking_geral), total: r.ranking_total != null ? Number(r.ranking_total) : null } : null;
+}
+
+function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: { rows: Snap[]; ultima: string; anterior?: string | undefined; pilares: Pilar[]; loja: boolean; equipe?: Snap[]; abrir?: (c: string) => void }) {
   const hoje = rows.filter((r) => r.reference_date === ultima);
   const ontem = anterior ? rows.filter((r) => r.reference_date === anterior) : [];
   const base = hoje[0]!;
@@ -184,7 +198,15 @@ function Painel({ rows, ultima, anterior, pilares, loja }: { rows: Snap[]; ultim
     .map((p) => ({ p, s: hoje.find((r) => r.pillar_slug === p.slug), i: ind(hoje.find((r) => r.pillar_slug === p.slug)), o: ontem.find((r) => r.pillar_slug === p.slug) }))
     .filter((x) => x.s);
   const comMeta = itens.filter((x) => x.i.atingimento != null);
-  const media = comMeta.length ? comMeta.reduce((s, x) => s + Math.min(x.i.atingimento!, 2), 0) / comMeta.length : null;
+  const media = !loja ? mediaConsultor(hoje, pilares) : comMeta.length ? comMeta.reduce((s, x) => s + Math.min(x.i.atingimento!, 2), 0) / comMeta.length : null;
+  const meuRank = !loja ? rankingDe(hoje) : null;
+  const porConsultor = [...new Map(equipe.map((r) => [r.consultor_chave, r.consultor_nome ?? r.consultor_chave])).entries()]
+    .map(([k, nome]) => {
+      const rs = equipe.filter((r) => r.consultor_chave === k);
+      return { k, nome, media: mediaConsultor(rs, pilares), rank: rankingDe(rs) };
+    })
+    .sort((a, b) => (b.media ?? -1) - (a.media ?? -1));
+  const corMedia = (m: number | null): Cor => (m == null ? "neutro" : m >= 1 ? "verde" : ritmo != null && m >= ritmo ? "amarelo" : "vermelho");
   const batidos = comMeta.filter((x) => x.i.batida).length;
   const mediaOntem = (() => {
     const l = itens.map((x) => ind(x.o).atingimento).filter((v): v is number => v != null);
@@ -202,11 +224,29 @@ function Painel({ rows, ultima, anterior, pilares, loja }: { rows: Snap[]; ultim
         <Mini t="Ritmo esperado" v={pct(ritmo, 0)} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <Destaque t="Meta média atingida" v={pct(media, 0)} cor={media == null ? "neutro" : media >= 1 ? "verde" : ritmo != null && media >= ritmo ? "amarelo" : "vermelho"} />
+      <div className={cn("grid gap-2", meuRank ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+        <Destaque t="Meta média atingida" v={pct(media, 0)} cor={corMedia(media)} />
+        {meuRank && <Destaque t="Ranking geral" v={`${meuRank.pos}º${meuRank.total ? ` de ${meuRank.total}` : ""}`} cor="neutro" />}
         <Destaque t="Pilares batidos" v={`${batidos} de ${comMeta.length}`} cor={batidos === comMeta.length && batidos > 0 ? "verde" : "neutro"} />
         <Destaque t="Pilares pendentes" v={String(comMeta.length - batidos)} cor={comMeta.length - batidos ? "vermelho" : "verde"} />
       </div>
+
+      {loja && porConsultor.length > 0 && (
+        <section className="card-grande p-4">
+          <p className="mb-3 flex items-center gap-2 font-bold"><Trophy className="size-4 text-primary" /> Meta média atingida por consultor</p>
+          <ul className="space-y-1.5 text-sm">
+            {porConsultor.map((x) => (
+              <li key={x.k} className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 hover:bg-secondary" onClick={() => abrir?.(x.k)}>
+                <span className="font-medium">{x.nome.split(" ").slice(0, 2).join(" ")}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{x.rank ? `Ranking geral: ${x.rank.pos}º${x.rank.total ? ` de ${x.rank.total}` : ""}` : "Sem ranking"}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", COR[corMedia(x.media)])}>{pct(x.media, 0)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card-grande overflow-hidden">
         <div className="bg-primary p-4 text-primary-foreground">
@@ -386,9 +426,8 @@ function Equipe({ rows, lojaRows, pilares, abrir }: { rows: Snap[]; lojaRows: Sn
   const [rank, setRank] = useState("media");
   const pessoas = [...new Map(rows.map((r) => [r.consultor_chave, r.consultor_nome ?? r.consultor_chave])).entries()].map(([k, nome]) => {
     const por = Object.fromEntries(pilares.map((p) => [p.slug, ind(rows.find((r) => r.consultor_chave === k && r.pillar_slug === p.slug))]));
-    const l = Object.values(por).filter((i) => i.atingimento != null);
-    const media = l.length ? l.reduce((s, i) => s + Math.min(i.atingimento!, 2), 0) / l.length : null;
-    return { k, nome, por, media };
+    const rs = rows.filter((r) => r.consultor_chave === k);
+    return { k, nome, por, media: mediaConsultor(rs, pilares), rank: rankingDe(rs) };
   });
   const alertas: { cor: Cor; t: string }[] = [];
   for (const p of pilares) {
@@ -407,13 +446,14 @@ function Equipe({ rows, lojaRows, pilares, abrir }: { rows: Snap[]; lojaRows: Sn
       <section className="card-grande overflow-x-auto p-4">
         <p className="mb-3 font-bold">Resumo da equipe (% da meta)</p>
         <table className="w-full min-w-[560px] text-sm">
-          <thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">Consultor</th>{pilares.map((p) => <th key={p.slug} className="p-2 text-center">{p.nome}</th>)}<th className="p-2 text-center">Média</th></tr></thead>
+          <thead><tr className="text-left text-xs text-muted-foreground"><th className="p-2">Consultor</th>{pilares.map((p) => <th key={p.slug} className="p-2 text-center">{p.nome}</th>)}<th className="p-2 text-center">Média</th><th className="p-2 text-center">Ranking geral</th></tr></thead>
           <tbody>
             {pessoas.map((x) => (
               <tr key={x.k} className="cursor-pointer border-t hover:bg-secondary" onClick={() => abrir(x.k)}>
                 <td className="p-2 font-medium text-primary underline-offset-2 hover:underline">{nomeCurto(x.nome)}</td>
                 {pilares.map((p) => <td key={p.slug} className="p-2 text-center"><Badge i={x.por[p.slug]!} /></td>)}
                 <td className="p-2 text-center font-bold">{pct(x.media, 0)}</td>
+                <td className="p-2 text-center">{x.rank ? `${x.rank.pos}º` : "—"}</td>
               </tr>
             ))}
           </tbody>
