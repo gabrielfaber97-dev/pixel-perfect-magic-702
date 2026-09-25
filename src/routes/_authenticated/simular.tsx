@@ -69,33 +69,23 @@ function Simular() {
       <div className="card-grande grid gap-4 p-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label>Aparelho</Label>
-          <select
-            className="h-11 w-full rounded-lg border bg-background px-3 text-sm"
+          <BuscaSelect
+            placeholder="Buscar aparelho por nome…"
+            placeholderBusca="Digite o nome do aparelho…"
             value={deviceId}
-            onChange={(e) => setDeviceId(e.target.value)}
-          >
-            <option value="">Selecione…</option>
-            {aparelhos?.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.marca} {a.modelo} {a.memoria ?? ""}
-              </option>
-            ))}
-          </select>
+            onChange={setDeviceId}
+            opcoes={opcoesAparelhos}
+          />
         </div>
         <div className="space-y-1.5">
           <Label>Plano</Label>
-          <select
-            className="h-11 w-full rounded-lg border bg-background px-3 text-sm"
+          <BuscaSelect
+            placeholder="Buscar plano por nome…"
+            placeholderBusca="Digite o nome do plano…"
             value={planId}
-            onChange={(e) => setPlanId(e.target.value)}
-          >
-            <option value="">Selecione…</option>
-            {planos?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome} {p.preco != null ? `— ${brl(Number(p.preco))}` : ""}
-              </option>
-            ))}
-          </select>
+            onChange={setPlanId}
+            opcoes={opcoesPlanos}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="preco">Preço do aparelho (opcional — sobrepõe a tabela)</Label>
