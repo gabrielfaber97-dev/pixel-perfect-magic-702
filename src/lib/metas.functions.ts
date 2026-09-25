@@ -37,15 +37,35 @@ function casarLoja(ch: string, stores: { id: string; nome: string; codigo: strin
 }
 
 function casarConsultor(ch: string, perfis: { id: string; nome: string; store_id: string | null }[], storeId: string | null) {
-  const exata = perfis.filter((p) => chave(p.nome) === ch);
+  const escopo = perfis.filter((p) => !storeId || !p.store_id || p.store_id === storeId);
+  const exata = escopo.filter((p) => chave(p.nome) === ch);
   if (exata.length === 1) return exata[0]!.id;
   const palavras = (s: string) => chave(s).split(" ").filter((w) => w.length > 1);
-  const alvo = new Set(palavras(ch));
-  const cand = perfis.filter((p) => {
+  const alvo = palavras(ch);
+  // um nome contém o outro (ex.: "Naomi" cadastrado vs "NAOMI ISABEL MANOLESCU DA SILVA" na planilha)
+  const sub = escopo.filter((p) => {
     const w = palavras(p.nome);
-    return w.length >= 2 && w.every((x) => alvo.has(x)) && (!storeId || !p.store_id || p.store_id === storeId);
+    if (!w.length || !alvo.length) return false;
+    return w.every((x) => alvo.includes(x)) || alvo.every((x) => w.includes(x));
   });
-  return cand.length === 1 ? cand[0]!.id : null;
+  if (sub.length === 1) return sub[0]!.id;
+  // primeiro + último nome iguais
+  const pontas = (w: string[]) => (w.length ? `${w[0]}|${w[w.length - 1]}` : "");
+  const alvoPontas = pontas(alvo);
+  if (alvo.length >= 2) {
+    const pm = escopo.filter((p) => {
+      const w = palavras(p.nome);
+      return w.length >= 2 && pontas(w) === alvoPontas;
+    });
+    if (pm.length === 1) return pm[0]!.id;
+  }
+  // primeiro nome único dentro da loja
+  const primeiro = alvo[0];
+  if (primeiro) {
+    const pm = escopo.filter((p) => palavras(p.nome)[0] === primeiro);
+    if (pm.length === 1) return pm[0]!.id;
+  }
+  return null;
 }
 
 export const importarQuadroGestao = createServerFn({ method: "POST" })
