@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { definirPin } from "@/lib/auth.functions";
+import { excluirConsultorLoja } from "@/lib/lojas.functions";
 import { ehAdmin, useCatalogo, useConfiguracoes, useSalvarConfiguracao, useSessao, type Papel } from "@/lib/dados";
 import { Atualizacoes } from "@/components/Atualizacoes";
 import { ConvitesLoja } from "@/components/ConvitesLoja";
@@ -361,6 +362,7 @@ function Equipe() {
   const { data: lojas } = useCatalogo<{ id: string; nome: string }>("stores", "nome");
   const qc = useQueryClient();
   const gravarPin = useServerFn(definirPin);
+  const excluir = useServerFn(excluirConsultorLoja);
   const [papeis, setPapeis] = useState<Record<string, Papel[]>>({});
   const [pins, setPins] = useState<Record<string, string>>({});
 
@@ -469,9 +471,27 @@ function Equipe() {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => void atualizarPerfil(p.id, { ativo: !p.ativo })}>
-            {p.ativo ? "Desativar consultor" : "Reativar consultor"}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => void atualizarPerfil(p.id, { ativo: !p.ativo })}>
+              {p.ativo ? "Desativar consultor" : "Reativar consultor"}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={async () => {
+                if (!window.confirm(`Excluir o login de ${p.nome}? Essa ação não pode ser desfeita.`)) return;
+                try {
+                  await excluir({ data: { consultorId: p.id } });
+                  qc.invalidateQueries({ queryKey: ["catalogo", "profiles"] });
+                  toast.success("Consultor excluído.");
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Não foi possível excluir.");
+                }
+              }}
+            >
+              Excluir
+            </Button>
+          </div>
         </div>
       ))}
     </div>

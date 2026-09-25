@@ -105,6 +105,26 @@ export const alterarConsultorLoja = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** Gerente exclui consultor da própria loja; administrador exclui qualquer um. */
+export const excluirConsultorLoja = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ consultorId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    if (data.consultorId === context.userId) throw new Error("Você não pode excluir o próprio login.");
+    const { data: admin } = await context.supabase.rpc("is_admin", { _user_id: context.userId });
+    const { data: gestao } = await context.supabase.rpc("is_gestao", { _user_id: context.userId });
+    if (!admin && !gestao) throw new Error("Sem permissão.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!admin) {
+      const { data: eu } = await supabaseAdmin.from("profiles").select("store_id").eq("id", context.userId).single();
+      const { data: alvo } = await supabaseAdmin.from("profiles").select("store_id").eq("id", data.consultorId).single();
+      if (!eu?.store_id || eu.store_id !== alvo?.store_id) throw new Error("Consultor de outra loja.");
+    }
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.consultorId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
 /** Admin gera código de convite para nova loja. */
 export const criarConvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
