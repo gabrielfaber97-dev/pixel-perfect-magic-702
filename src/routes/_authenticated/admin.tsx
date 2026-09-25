@@ -8,6 +8,7 @@ import { definirPin } from "@/lib/auth.functions";
 import { excluirConsultorLoja } from "@/lib/lojas.functions";
 import { ehAdmin, useCatalogo, useConfiguracoes, useSalvarConfiguracao, useSessao, type Papel } from "@/lib/dados";
 import { Atualizacoes } from "@/components/Atualizacoes";
+import { GestaoMetas } from "@/components/GestaoMetas";
 import { ConvitesLoja } from "@/components/ConvitesLoja";
 import { EditorCatalogo, type CampoEditor } from "@/components/EditorCatalogo";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,7 @@ function Admin() {
       <Tabs defaultValue="atualizacoes">
         <TabsList className="flex w-full flex-wrap justify-start">
           <TabsTrigger value="atualizacoes">Atualizações</TabsTrigger>
+          <TabsTrigger value="metas">Metas</TabsTrigger>
           <TabsTrigger value="config">Configurações</TabsTrigger>
           <TabsTrigger value="planos">Planos</TabsTrigger>
           <TabsTrigger value="aparelhos">Aparelhos</TabsTrigger>
@@ -119,6 +121,9 @@ function Admin() {
 
         <TabsContent value="atualizacoes" className="mt-4">
           <Atualizacoes />
+        </TabsContent>
+        <TabsContent value="metas" className="mt-4">
+          <GestaoMetas />
         </TabsContent>
         <TabsContent value="config" className="mt-4">
           <Configuracoes />
