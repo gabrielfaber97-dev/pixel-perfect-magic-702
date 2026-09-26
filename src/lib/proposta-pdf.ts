@@ -4,7 +4,6 @@ type Item = { nome: string; preco: number };
 
 export type DadosProposta = {
   cliente: string;
-  consultor?: string | null;
   plano: string | null;
   valorPlano: number;
   pacotes: Item[];
@@ -16,8 +15,6 @@ export type DadosProposta = {
   acessorios: Item[];
   totalProdutos: number;
   totalMensal: number;
-  /** true = versão para o cliente: não mostra o seguro; o valor dele entra na parcela sem ser mencionado */
-  paraCliente?: boolean;
 };
 
 export async function gerarPropostaPdf(d: DadosProposta) {
@@ -35,7 +32,7 @@ export async function gerarPropostaPdf(d: DadosProposta) {
   doc.text("ROCHA TELECOM | TIM", M, 14);
   doc.setFontSize(11);
   doc.setFont("helvetica", "normal");
-  doc.text("Proposta comercial", M, 22);
+  doc.text("Ficha de atendimento — proposta", M, 22);
   doc.text(new Date().toLocaleDateString("pt-BR"), W - M, 22, { align: "right" });
 
   let y = 42;
@@ -62,23 +59,22 @@ export async function gerarPropostaPdf(d: DadosProposta) {
     y += 6 * txt.length;
   };
 
-  secao("Cliente");
-  linha("Nome", d.cliente || "—");
-  if (d.consultor) linha("Consultor", d.consultor);
+  const totalPacotes = d.pacotes.reduce((total, item) => total + Number(item.preco), 0);
+  const valorAparelhoCliente = d.precoAparelho + d.protecao + (d.seguro ?? 0);
+  const totalAcessorios = d.acessorios.reduce((total, item) => total + Number(item.preco), 0);
 
-  secao("Plano mensal");
-  linha(d.plano ?? "Plano não selecionado", d.plano ? `${brl(d.valorPlano)}/mês` : "—");
-  d.pacotes.forEach((p) => linha(`+ ${p.nome}`, `${brl(Number(p.preco))}/mês`));
-
-  secao("Aparelho e produtos");
-  linha(d.aparelho ?? "Aparelho não selecionado", d.aparelho ? brl(d.precoAparelho) : "—");
-  if (d.parcelas && d.precoAparelho) {
-    const baseParcela = d.precoAparelho + d.protecao + (d.paraCliente ? (d.seguro ?? 0) : 0);
-    linha("Forma de pagamento", `${d.parcelas}x de ${brl(baseParcela / d.parcelas)}`);
-  }
-  if (d.protecao) linha("Proteção de tela", brl(d.protecao));
-  if (d.seguro && !d.paraCliente) linha("Seguro", brl(d.seguro));
-  d.acessorios.forEach((a) => linha(a.nome, brl(Number(a.preco))));
+  secao("Resumo da oferta");
+  linha("Cliente", d.cliente || "—");
+  linha("Plano", d.plano ? `${d.plano} — ${brl(d.valorPlano)}/mês` : "—");
+  linha("Pacotes adicionais", brl(totalPacotes));
+  linha("Aparelho", d.aparelho ? `${d.aparelho} — ${brl(valorAparelhoCliente)}` : "—");
+  linha(
+    "Forma de pagamento",
+    d.parcelas && valorAparelhoCliente
+      ? `${d.parcelas}x de ${brl(valorAparelhoCliente / d.parcelas)}`
+      : "—",
+  );
+  linha("Acessórios", brl(totalAcessorios));
 
   y += 4;
   const caixa = (r: string, v: string) => {
@@ -91,7 +87,7 @@ export async function gerarPropostaPdf(d: DadosProposta) {
     doc.text(v, W - M - 4, y + 1.5, { align: "right" });
     y += 14;
   };
-  caixa("TOTAL PRODUTOS", brl(d.totalProdutos));
+  caixa("TOTAL PRODUTOS E SERVIÇOS", brl(d.totalProdutos));
   caixa("TOTAL MENSAL TIM", `${brl(d.totalMensal)}/mês`);
 
   doc.setTextColor(110, 110, 110);

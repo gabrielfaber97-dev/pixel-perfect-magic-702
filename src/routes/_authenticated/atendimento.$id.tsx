@@ -150,7 +150,7 @@ function Ficha() {
     if (status !== "EM ATENDIMENTO") navigate({ to: "/atendimentos" });
   }
 
-  function baixarProposta(paraCliente = false) {
+  function baixarProposta() {
     const f = ficha!;
     gerarPropostaPdf({
       cliente: f.cliente_nome ?? "",
@@ -165,7 +165,6 @@ function Ficha() {
       acessorios: ((f.acessorios ?? []) as Item[]).map((i) => ({ nome: i.nome, preco: Number(i.preco ?? 0) })),
       totalProdutos: totais.totalProdutos,
       totalMensal: totais.totalPlano,
-      paraCliente,
     }).catch(() => toast.error("Não foi possível gerar o PDF."));
   }
 
@@ -181,9 +180,6 @@ function Ficha() {
             {new Date(ficha.created_at).toLocaleString("pt-BR")} · {ficha.status}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => baixarProposta(false)}>
-          <Printer className="size-4" /> PDF (vendedor)
-        </Button>
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -470,11 +466,8 @@ function Ficha() {
       {etapa === 5 && (
         <>
           <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />
-          <Button className="w-full" size="lg" onClick={() => baixarProposta(true)}>
+          <Button className="w-full" size="lg" onClick={baixarProposta}>
             <Printer className="size-5" /> GERAR PDF DA PROPOSTA PARA O CLIENTE
-          </Button>
-          <Button className="w-full" size="sm" variant="outline" onClick={() => baixarProposta(false)}>
-            <Printer className="size-4" /> PDF completo (vendedor)
           </Button>
           <Secao titulo="Resultado do atendimento">
             <div className="grid gap-2 sm:grid-cols-3">
