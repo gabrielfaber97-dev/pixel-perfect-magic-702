@@ -670,6 +670,8 @@ export type Database = {
           projecao: number | null
           projecao_pct: number | null
           ranking_geral: number | null
+          ranking_pilar: number | null
+          ranking_pilar_total: number | null
           ranking_total: number | null
           realizado: number | null
           reference_date: string
@@ -698,6 +700,8 @@ export type Database = {
           projecao?: number | null
           projecao_pct?: number | null
           ranking_geral?: number | null
+          ranking_pilar?: number | null
+          ranking_pilar_total?: number | null
           ranking_total?: number | null
           realizado?: number | null
           reference_date: string
@@ -726,6 +730,8 @@ export type Database = {
           projecao?: number | null
           projecao_pct?: number | null
           ranking_geral?: number | null
+          ranking_pilar?: number | null
+          ranking_pilar_total?: number | null
           ranking_total?: number | null
           realizado?: number | null
           reference_date?: string
