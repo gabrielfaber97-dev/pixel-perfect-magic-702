@@ -44,6 +44,8 @@ type Snap = {
   ating_medio_planilha?: number | null;
   ranking_geral?: number | null;
   ranking_total?: number | null;
+  ranking_pilar?: number | null;
+  ranking_pilar_total?: number | null;
 };
 
 const pct = (v: number | null | undefined, d = 1) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d })}%`);
@@ -98,7 +100,7 @@ function Performance() {
     queryFn: async () => {
       let q = supabase
         .from("performance_snapshots")
-        .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes, ating_medio_planilha, ranking_geral, ranking_total")
+        .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes, ating_medio_planilha, ranking_geral, ranking_total, ranking_pilar, ranking_pilar_total")
         .order("reference_date", { ascending: true })
         .limit(10000);
       if (minhaLoja) q = q.eq("store_id", minhaLoja.id);
