@@ -22,7 +22,7 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export type LinhaLida = { consultor_nome: string | null; pilar: string; meta: number | null; realizado: number | null; tendencia: number | null; ating_medio?: number | null; ranking?: number | null; ranking_total?: number | null };
+export type LinhaLida = { consultor_nome: string | null; pilar: string; meta: number | null; realizado: number | null; tendencia: number | null; ating_medio?: number | null; ranking?: number | null; ranking_total?: number | null; ranking_pilar?: number | null; ranking_pilar_total?: number | null };
 export type LojaLida = {
   filial_nome: string;
   data: string | null;
@@ -175,6 +175,35 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
         for (const l of lojas) for (const x of l.linhas) if (x.consultor_nome) {
           const pos = mapa.get(chave(x.consultor_nome));
           if (pos != null) { x.ranking = pos; x.ranking_total = total; }
+        }
+      }
+      // Rankings por pilar (RANKING SERVIÇOS / APARELHOS / ACESSÓRIOS / PITZI)
+      const alias = new Map<string, string>();
+      for (const p of pilares) { alias.set(chave(p.nome), p.slug); for (const a of p.aliases) alias.set(chave(a), p.slug); }
+      if (pilares.some((p) => p.slug === "seguros")) alias.set("PITZI", "seguros");
+      for (let r = 0; r < Math.min(aoa.length, 5); r++) {
+        const row = aoa[r] ?? [];
+        for (let c = 0; c < row.length; c++) {
+          const t = chave(String(row[c] ?? ""));
+          if (!t.startsWith("RANKING ")) continue;
+          const slug = alias.get(t.slice(8).trim());
+          if (!slug) continue;
+          let hr = -1;
+          for (let r2 = r; r2 < Math.min(aoa.length, r + 5); r2++) if (chave(String(aoa[r2]?.[c] ?? "")) === "RANK") { hr = r2; break; }
+          if (hr < 0) continue;
+          const m = new Map<string, number>();
+          for (let r2 = hr + 1; r2 < aoa.length; r2++) {
+            const rw = aoa[r2] ?? [];
+            const pos = num(rw[c]);
+            const nm = rw[c + 1];
+            if (pos == null || typeof nm !== "string" || !nm.trim()) continue;
+            const k = chave(nm);
+            if (!m.has(k)) m.set(k, pos);
+          }
+          for (const l of lojas) for (const x of l.linhas) if (x.consultor_nome && x.pilar === slug) {
+            const pos = m.get(chave(x.consultor_nome));
+            if (pos != null) { x.ranking_pilar = pos; x.ranking_pilar_total = m.size; }
+          }
         }
       }
     }

@@ -1,0 +1,1 @@
+ALTER TABLE public.performance_snapshots ADD COLUMN IF NOT EXISTS ranking_pilar integer, ADD COLUMN IF NOT EXISTS ranking_pilar_total integer;
