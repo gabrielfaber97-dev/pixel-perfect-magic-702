@@ -264,13 +264,28 @@ export const extrairPlanosPdf = createServerFn({ method: "POST" })
 
 export const salvarPlanosSP = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ arquivo: z.string(), planos: z.array(planoSchema) }).parse(i))
+  .inputValidator((i: unknown) =>
+    z.object({ arquivo: z.string(), planos: z.array(planoSchema), acrescentar: z.boolean().optional() }).parse(i),
+  )
   .handler(async ({ data, context }) => {
     await exigirAdmin(context);
     const sb = context.supabase;
+    // Modo "acrescentar" (cadastro manual): mantém os planos ativos e soma os novos.
+    let planosFinais = data.planos;
+    if (data.acrescentar) {
+      const { data: ativos } = await sb
+        .from("plans")
+        .select("nome, categoria, preco, preco_nao_fidelizado, preco_gross_migra, preco_portabilidade, preco_por_pessoa, gb, bonus, beneficios, foco_oferta, movimentacao")
+        .eq("status", "ATIVO");
+      const nomesNovos = new Set(data.planos.map((p) => p.nome.trim().toUpperCase()));
+      const mantidos = (ativos ?? [])
+        .filter((p) => !nomesNovos.has(p.nome.trim().toUpperCase()))
+        .map((p) => ({ ...p, beneficios: p.beneficios ?? null, observacao: null }));
+      planosFinais = [...mantidos, ...data.planos];
+    }
     const { data: versao, error } = await sb
       .from("offer_map_versions")
-      .insert({ arquivo: data.arquivo, planos: data.planos, criado_por: context.userId, ativa: true })
+      .insert({ arquivo: data.arquivo, planos: planosFinais, criado_por: context.userId, ativa: true })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
@@ -278,7 +293,7 @@ export const salvarPlanosSP = createServerFn({ method: "POST" })
     // planos anteriores de SP vindos do mapa ficam inativos
     await sb.from("plans").update({ status: "INATIVO" }).eq("uf", "SP").not("offer_map_version_id", "is", null);
     const hoje = new Date().toISOString().slice(0, 10);
-    const linhas = data.planos.map((p) => ({
+    const linhas = planosFinais.map((p) => ({
       nome: p.nome,
       categoria: p.categoria ?? null,
       preco: p.preco ?? null,

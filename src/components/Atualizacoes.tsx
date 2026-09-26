@@ -287,7 +287,14 @@ function MapaOfertas() {
     if (!planos) return;
     setSalvando(true);
     try {
-      const r = await salvar({ data: { arquivo: arquivos.length ? arquivos.join(" + ") : "Cadastro manual", planos: planos.filter((p) => p.nome.trim()) } });
+      const r = await salvar({
+        data: {
+          arquivo: arquivos.length ? arquivos.join(" + ") : "Cadastro manual",
+          planos: planos.filter((p) => p.nome.trim()),
+          // Cadastro manual (sem PDF) acrescenta aos planos ativos em vez de substituir o mapa.
+          acrescentar: arquivos.length === 0,
+        },
+      });
       toast.success(`${r.total} planos ativos.`);
       setPlanos(null);
       setArquivos([]);
