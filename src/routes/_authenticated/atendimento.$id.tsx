@@ -261,17 +261,22 @@ function Ficha() {
         <>
           <Secao titulo="A) Plano celular">
             <div className="space-y-3">
-              <Selecao
-                rotulo="Plano"
-                valor={ficha.plan_id ?? ""}
-                onMudar={(v) => salvar({ plan_id: v || null })}
-                opcoes={(planos ?? [])
-                  .filter((p) => p.status === "ATIVO")
-                  .map((p) => ({
-                    valor: p.id,
-                    texto: `${p.nome}${p.preco != null ? ` — ${brl(Number(p.preco))}` : ""}`,
-                  }))}
-              />
+              <div className="space-y-1.5">
+                <Label>Plano</Label>
+                <BuscaSelect
+                  placeholder="Buscar plano por nome…"
+                  placeholderBusca="Digite o nome do plano…"
+                  value={ficha.plan_id ?? ""}
+                  onChange={(v) => salvar({ plan_id: v || null })}
+                  opcoes={(planos ?? [])
+                    .filter((p) => p.status === "ATIVO")
+                    .map((p) => ({
+                      value: p.id,
+                      label: p.nome,
+                      hint: p.preco != null ? brl(Number(p.preco)) : undefined,
+                    }))}
+                />
+              </div>
               <Selecao
                 rotulo="Tipo de movimentação"
                 valor={ficha.plan_movimentacao ?? ""}
