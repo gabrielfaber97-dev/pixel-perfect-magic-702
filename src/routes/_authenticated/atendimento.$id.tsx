@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { brl, SEM_INFORMACAO } from "@/lib/money";
 import { CONFIG_PARCELAMENTO_FALLBACK } from "@/lib/parcelamento";
 import { cn } from "@/lib/utils";
+import { gerarPropostaPdf } from "@/lib/proposta-pdf";
 
 export const Route = createFileRoute("/_authenticated/atendimento/$id")({
   head: () => ({
@@ -149,6 +150,24 @@ function Ficha() {
     if (status !== "EM ATENDIMENTO") navigate({ to: "/atendimentos" });
   }
 
+  function baixarProposta() {
+    const f = ficha!;
+    gerarPropostaPdf({
+      cliente: f.cliente_nome ?? "",
+      plano: plano?.nome ?? null,
+      valorPlano: totais.totalA,
+      pacotes: ((f.servicos ?? []) as Item[]).map((i) => ({ nome: i.nome, preco: Number(i.preco ?? 0) })),
+      aparelho: aparelho ? `${aparelho.marca} ${aparelho.modelo}${aparelho.memoria ? " " + aparelho.memoria : ""}` : null,
+      precoAparelho: Number(f.preco_aparelho ?? 0),
+      parcelas: f.forma_pagamento ?? null,
+      protecao: Number(f.protecao_valor ?? 0),
+      seguro: f.seguro_total_valor != null ? Number(f.seguro_total_valor) : null,
+      acessorios: ((f.acessorios ?? []) as Item[]).map((i) => ({ nome: i.nome, preco: Number(i.preco ?? 0) })),
+      totalProdutos: totais.totalProdutos,
+      totalMensal: totais.totalPlano,
+    }).catch(() => toast.error("Não foi possível gerar o PDF."));
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -161,8 +180,8 @@ function Ficha() {
             {new Date(ficha.created_at).toLocaleString("pt-BR")} · {ficha.status}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => window.print()}>
-          <Printer className="size-4" /> Proposta
+        <Button variant="outline" size="sm" onClick={baixarProposta}>
+          <Printer className="size-4" /> Proposta em PDF
         </Button>
       </div>
 
@@ -450,6 +469,9 @@ function Ficha() {
       {etapa === 5 && (
         <>
           <ResumoOferta ficha={ficha} totais={totais} plano={plano?.nome ?? null} aparelho={aparelho ? `${aparelho.marca} ${aparelho.modelo}` : null} />
+          <Button className="w-full" size="lg" onClick={baixarProposta}>
+            <Printer className="size-5" /> GERAR PDF DA PROPOSTA PARA O CLIENTE
+          </Button>
           <Secao titulo="Resultado do atendimento">
             <div className="grid gap-2 sm:grid-cols-3">
               <Button onClick={() => finalizar("VENDA")}>VENDA REALIZADA</Button>
