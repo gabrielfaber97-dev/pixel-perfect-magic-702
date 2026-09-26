@@ -16,6 +16,8 @@ export type DadosProposta = {
   acessorios: Item[];
   totalProdutos: number;
   totalMensal: number;
+  /** true = versão para o cliente: não mostra o seguro; o valor dele entra na parcela sem ser mencionado */
+  paraCliente?: boolean;
 };
 
 export async function gerarPropostaPdf(d: DadosProposta) {
@@ -71,10 +73,11 @@ export async function gerarPropostaPdf(d: DadosProposta) {
   secao("Aparelho e produtos");
   linha(d.aparelho ?? "Aparelho não selecionado", d.aparelho ? brl(d.precoAparelho) : "—");
   if (d.parcelas && d.precoAparelho) {
-    linha("Forma de pagamento", `${d.parcelas}x de ${brl((d.precoAparelho + d.protecao) / d.parcelas)}`);
+    const baseParcela = d.precoAparelho + d.protecao + (d.paraCliente ? (d.seguro ?? 0) : 0);
+    linha("Forma de pagamento", `${d.parcelas}x de ${brl(baseParcela / d.parcelas)}`);
   }
   if (d.protecao) linha("Proteção de tela", brl(d.protecao));
-  if (d.seguro) linha("Seguro", brl(d.seguro));
+  if (d.seguro && !d.paraCliente) linha("Seguro", brl(d.seguro));
   d.acessorios.forEach((a) => linha(a.nome, brl(Number(a.preco))));
 
   y += 4;
