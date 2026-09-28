@@ -156,6 +156,8 @@ function Ficha() {
     const f = ficha!;
     gerarPropostaPdf({
       cliente: f.cliente_nome ?? "",
+      consultor: sessao?.nome ?? null,
+      telefoneConsultor: sessao?.telefone ?? null,
       plano: plano?.nome ?? null,
       valorPlano: totais.totalA,
       pacotes: ((f.servicos ?? []) as Item[]).map((i) => ({ nome: i.nome, preco: Number(i.preco ?? 0) })),
