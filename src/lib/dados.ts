@@ -8,6 +8,7 @@ export type Sessao = {
   userId: string;
   nome: string;
   email: string | null;
+  telefone: string | null;
   papeis: Papel[];
   loja: { id: string; nome: string; uf: string; regiao: string; cidade: string | null } | null;
   temPin: boolean;
@@ -23,7 +24,7 @@ export function useSessao() {
       const [{ data: perfil }, { data: roles }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("nome, email, pin_hash, store_id, stores(id, nome, uf, regiao, cidade)")
+          .select("nome, email, telefone, pin_hash, store_id, stores(id, nome, uf, regiao, cidade)")
           .eq("id", user.id)
           .maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id),
@@ -33,6 +34,7 @@ export function useSessao() {
         userId: user.id,
         nome: perfil?.nome || user.email?.split("@")[0] || "Consultor",
         email: perfil?.email ?? user.email ?? null,
+        telefone: perfil?.telefone ?? null,
         papeis: ((roles ?? []).map((r) => r.role) as Papel[]) ?? [],
         loja,
         temPin: Boolean(perfil?.pin_hash),
