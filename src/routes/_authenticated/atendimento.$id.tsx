@@ -9,6 +9,7 @@ import {
   useAtualizarAtendimento,
   useCatalogo,
   useConfiguracoes,
+  useSessao,
   type Atendimento,
 } from "@/lib/dados";
 import { ComparadorParcelamento } from "@/components/Parcelamento";
