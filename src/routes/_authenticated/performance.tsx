@@ -194,31 +194,80 @@ function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i:
   const total = calc.total;
   const totalProj = calcProj.liberado ? calcProj.total : calc.total;
   const caju = g ? bonusCajuGerente(media) : bonusCaju(media);
+  // Quanto falta para 85% (começar a comissionar) e para 100% (dobrar a taxa), por pilar e no total.
+  const faltas = new Map(
+    itens.map((x) => {
+      const meta = x.i.meta;
+      const rea = x.i.realizado;
+      return [
+        x.p.slug,
+        {
+          falta85: meta != null && rea != null ? Math.max(0, meta * 0.85 - rea) : null,
+          falta100: meta != null && rea != null ? Math.max(0, meta - rea) : null,
+        },
+      ];
+    }),
+  );
+  const somaFalta100 = [...faltas.values()].reduce((s, f) => s + (f.falta100 ?? 0), 0);
+  const bloqueio = linhas.find((x) => x.l!.slug === calc.pilarAbaixo);
+  const faltaBloqueio = bloqueio ? faltas.get(bloqueio.l!.slug)?.falta85 ?? null : null;
+  const todosBatidos = somaFalta100 === 0;
   return (
     <section className="card-grande overflow-hidden">
       <div className={cn("p-4 text-primary-foreground", calc.liberado ? "bg-primary" : "bg-muted-foreground")}>
         <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{g ? "Comissão do gerente até agora" : "Minha comissão até agora"}</p>
         <p className="text-3xl font-bold">{calc.liberado ? brl(total) : "Bloqueada"}</p>
-        <p className="mt-1 text-sm opacity-90">
-          {calc.liberado
-            ? <>Se continuar nesse ritmo, fecha o mês com <b>{brl(totalProj)}</b></>
-            : <>A comissão só é liberada quando <b>todos os pilares</b> atingem 85% da meta. Falta em: <b>{calc.pilarAbaixo}</b>.</>}
-        </p>
+        {calc.liberado ? (
+          <div className="mt-1 space-y-0.5 text-sm opacity-90">
+            <p>Se continuar nesse ritmo, fecha o mês com <b>{brl(totalProj)}</b>.</p>
+            <p>
+              {todosBatidos
+                ? <>Todas as metas batidas — comissão já no valor <b>dobrado</b> ✓</>
+                : <>Falta <b>{brl(somaFalta100)}</b> para bater 100% das metas e <b>dobrar</b> a comissão.</>}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-1 space-y-0.5 text-sm opacity-90">
+            <p>Falta <b>{brl(faltaBloqueio ?? 0)}</b> em <b>{calc.pilarAbaixo}</b> para chegar aos 85% e <b>começar a comissionar</b>.</p>
+            <p>A comissão só é liberada quando <b>todos os pilares</b> atingem 85% da meta.</p>
+          </div>
+        )}
       </div>
       <ul className="divide-y text-sm">
-        {linhas.map(({ l }) => (
-          <li key={l!.slug} className="flex items-center justify-between gap-3 p-3">
-            <div>
-              <p className="font-medium">{l!.nome}</p>
-              <p className="text-xs text-muted-foreground">
-                {l!.elegivel
-                  ? `${(l!.taxa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% de ${brl(l!.realizado)}${l!.batida ? " · meta batida, comissão dobrada" : ""}`
-                  : `Abaixo de 85% da meta — faltam ${brl(l!.faltaLiberar ?? 0)}`}
-              </p>
-            </div>
-            <span className={cn("whitespace-nowrap font-bold", (!l!.elegivel || !calc.liberado) && "text-muted-foreground")}>{brl(calc.liberado ? l!.valor : 0)}</span>
-          </li>
-        ))}
+        {linhas.map(({ l }) => {
+          const f = faltas.get(l!.slug);
+          return (
+            <li key={l!.slug} className="p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium">{l!.nome}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {l!.elegivel
+                      ? `${(l!.taxa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% de ${brl(l!.realizado)}${l!.batida ? " · meta batida, comissão dobrada" : ""}`
+                      : `Abaixo de 85% da meta — faltam ${brl(l!.faltaLiberar ?? 0)}`}
+                  </p>
+                </div>
+                <span className={cn("whitespace-nowrap font-bold", (!l!.elegivel || !calc.liberado) && "text-muted-foreground")}>{brl(calc.liberado ? l!.valor : 0)}</span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {f?.falta85 ? (
+                  <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
+                    Faltam {brl(f.falta85)} para os 85% (começar a comissionar)
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">85% ✓ comissionando</span>
+                )}
+                {f?.falta100 ? (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    Faltam {brl(f.falta100)} para 100% (dobrar a taxa)
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">100% ✓ taxa dobrada</span>
+                )}
+              </div>
+            </li>
+          );
+        })}
         <li className="flex items-center justify-between gap-3 bg-secondary p-3">
           <div>
             <p className="font-medium">{g ? "Bônus CAJU pelo atingimento médio da loja" : "Bônus CAJU (se a loja bater 100% de atingimento médio)"}</p>
@@ -229,7 +278,7 @@ function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i:
           <span className="whitespace-nowrap font-bold">{brl(calc.liberado ? caju : 0)}</span>
         </li>
       </ul>
-      <p className="p-3 text-xs text-muted-foreground">Valores estimados pela tabela de comissão, já com DSR. A comissão só é liberada quando todos os pilares estão em 85% ou mais. Portabilidade, DACC e Meu TIM não entram porque não estão na planilha.</p>
+      <p className="p-3 text-xs text-muted-foreground">Valores estimados pela tabela de comissão, já com DSR. A comissão só é liberada quando todos os pilares estão em 85% ou mais; a taxa dobra quando a meta de cada pilar bate 100%. Portabilidade, DACC e Meu TIM não entram porque não estão na planilha.</p>
     </section>
   );
 }
