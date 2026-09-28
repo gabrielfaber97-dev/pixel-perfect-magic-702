@@ -76,6 +76,7 @@ function Ficha() {
   const { data: ficha, isLoading } = useAtendimento(id);
   const atualizar = useAtualizarAtendimento(id);
   const { data: config } = useConfiguracoes();
+  const { data: sessao } = useSessao();
   const cfg = config?.parcelamento ?? CONFIG_PARCELAMENTO_FALLBACK;
 
   const { data: planos } = useCatalogo<{ id: string; nome: string; preco: number | null; regiao: string | null; fidelizacao: string | null; gb: string | null; beneficios: string | null; status: string }>("plans", "nome");
