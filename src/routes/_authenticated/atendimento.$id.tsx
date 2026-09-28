@@ -9,6 +9,7 @@ import {
   useAtualizarAtendimento,
   useCatalogo,
   useConfiguracoes,
+  useSessao,
   type Atendimento,
 } from "@/lib/dados";
 import { ComparadorParcelamento } from "@/components/Parcelamento";
@@ -75,6 +76,7 @@ function Ficha() {
   const { data: ficha, isLoading } = useAtendimento(id);
   const atualizar = useAtualizarAtendimento(id);
   const { data: config } = useConfiguracoes();
+  const { data: sessao } = useSessao();
   const cfg = config?.parcelamento ?? CONFIG_PARCELAMENTO_FALLBACK;
 
   const { data: planos } = useCatalogo<{ id: string; nome: string; preco: number | null; regiao: string | null; fidelizacao: string | null; gb: string | null; beneficios: string | null; status: string }>("plans", "nome");
@@ -154,6 +156,8 @@ function Ficha() {
     const f = ficha!;
     gerarPropostaPdf({
       cliente: f.cliente_nome ?? "",
+      consultor: sessao?.nome ?? null,
+      telefoneConsultor: sessao?.telefone ?? null,
       plano: plano?.nome ?? null,
       valorPlano: totais.totalA,
       pacotes: ((f.servicos ?? []) as Item[]).map((i) => ({ nome: i.nome, preco: Number(i.preco ?? 0) })),

@@ -71,6 +71,13 @@
       "when": 1790429600266,
       "tag": "0009_ranking_por_pilar",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790602205237,
+      "tag": "0010_profiles_telefone",
+      "breakpoints": true
     }
   ]
 }

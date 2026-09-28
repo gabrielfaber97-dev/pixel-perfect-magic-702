@@ -923,6 +923,7 @@ export type Database = {
           pin_length: number | null
           pin_locked_until: string | null
           store_id: string | null
+          telefone: string | null
         }
         Insert: {
           ativo?: boolean
@@ -935,6 +936,7 @@ export type Database = {
           pin_length?: number | null
           pin_locked_until?: string | null
           store_id?: string | null
+          telefone?: string | null
         }
         Update: {
           ativo?: boolean
@@ -947,6 +949,7 @@ export type Database = {
           pin_length?: number | null
           pin_locked_until?: string | null
           store_id?: string | null
+          telefone?: string | null
         }
         Relationships: [
           {

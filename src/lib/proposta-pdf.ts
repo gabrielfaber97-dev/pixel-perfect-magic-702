@@ -4,6 +4,8 @@ type Item = { nome: string; preco: number };
 
 export type DadosProposta = {
   cliente: string;
+  consultor?: string | null;
+  telefoneConsultor?: string | null;
   plano: string | null;
   valorPlano: number;
   pacotes: Item[];
@@ -75,6 +77,9 @@ export async function gerarPropostaPdf(d: DadosProposta) {
       : "—",
   );
   linha("Acessórios", brl(totalAcessorios));
+  if (d.consultor || d.telefoneConsultor) {
+    linha("Seu consultor", [d.consultor, d.telefoneConsultor].filter(Boolean).join(" · "));
+  }
 
   y += 4;
   const caixa = (r: string, v: string) => {

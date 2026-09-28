@@ -32,12 +32,14 @@ function Perfil() {
   const salvarPin = useServerFn(definirPin);
   const [pin, setPin] = useState("");
   const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [storeId, setStoreId] = useState("");
 
   async function salvarPerfil() {
     if (!sessao) return;
-    const valores: { nome?: string; store_id?: string } = {};
+    const valores: { nome?: string; store_id?: string; telefone?: string } = {};
     if (nome) valores.nome = nome;
+    if (telefone) valores.telefone = telefone;
     if (storeId) valores.store_id = storeId;
     if (Object.keys(valores).length === 0) return;
     const { error } = await supabase.from("profiles").update(valores).eq("id", sessao.userId);
@@ -82,6 +84,16 @@ function Perfil() {
         <div className="space-y-1.5">
           <Label htmlFor="nome">Nome exibido no login</Label>
           <Input id="nome" placeholder={sessao?.nome} value={nome} onChange={(e) => setNome(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="tel">Meu WhatsApp / telefone (sai na proposta do cliente)</Label>
+          <Input
+            id="tel"
+            inputMode="tel"
+            placeholder={sessao?.telefone ?? "(19) 99999-9999"}
+            value={telefone}
+            onChange={(e) => setTelefone(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label>Loja</Label>
