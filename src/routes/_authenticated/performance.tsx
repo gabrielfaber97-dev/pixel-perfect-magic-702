@@ -10,7 +10,7 @@ import { brl } from "@/lib/money";
 import { calcular, corProjecao, corStatus, dificuldade, type Cor, type Indicador, type Pilar } from "@/lib/metas";
 import { GestaoMetas, usePilares } from "@/components/GestaoMetas";
 import { cn } from "@/lib/utils";
-import { bonusCaju, comissaoPilar, comissaoTotal, todasBatidas } from "@/lib/comissao";
+import { bonusCaju, bonusCajuGerente, comissaoPilar, comissaoTotal, todasBatidas } from "@/lib/comissao";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/performance")({
@@ -221,8 +221,10 @@ function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i:
         ))}
         <li className="flex items-center justify-between gap-3 bg-secondary p-3">
           <div>
-            <p className="font-medium">Bônus CAJU (se a loja bater 100% de atingimento médio)</p>
-            <p className="text-xs text-muted-foreground">85–99%: R$ 200 · 100–119%: R$ 500 · acima de 120%: R$ 700</p>
+            <p className="font-medium">{g ? "Bônus CAJU pelo atingimento médio da loja" : "Bônus CAJU (se a loja bater 100% de atingimento médio)"}</p>
+            <p className="text-xs text-muted-foreground">
+              {g ? "95–99%: R$ 250 · 100–114%: R$ 750 · acima de 115%: R$ 1.000" : "85–99%: R$ 200 · 100–119%: R$ 500 · acima de 120%: R$ 700"}
+            </p>
           </div>
           <span className="whitespace-nowrap font-bold">{brl(calc.liberado ? caju : 0)}</span>
         </li>
@@ -284,7 +286,7 @@ function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: {
         <Destaque t="Pilares pendentes" v={String(comMeta.length - batidos)} cor={comMeta.length - batidos ? "vermelho" : "verde"} />
       </div>
 
-      {!loja && <Comissao itens={itens} media={media} />}
+      <Comissao itens={itens} media={media} tabela={loja ? "gerente" : "vendedor"} />
 
       {loja && porConsultor.length > 0 && (
         <section className="card-grande p-4">
