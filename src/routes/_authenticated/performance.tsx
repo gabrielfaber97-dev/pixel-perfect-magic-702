@@ -183,20 +183,21 @@ function Performance() {
   );
 }
 
-function Comissao({ itens, media }: { itens: { p: Pilar; i: Indicador }[]; media: number | null }) {
-  const cpReal = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })));
-  const cpProj = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })));
-  const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado, cpReal), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao, cpProj) })).filter((x) => x.l);
+function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i: Indicador }[]; media: number | null; tabela?: "vendedor" | "gerente" }) {
+  const g = tabela === "gerente";
+  const cpReal = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })), tabela);
+  const cpProj = todasBatidas(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })), tabela);
+  const linhas = itens.map((x) => ({ l: comissaoPilar(x.p.slug, x.i.meta, x.i.realizado, cpReal, tabela), proj: comissaoPilar(x.p.slug, x.i.meta, x.i.projecao, cpProj, tabela) })).filter((x) => x.l);
   if (!linhas.length) return null;
-  const calc = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })));
-  const calcProj = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })));
+  const calc = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.realizado })), tabela);
+  const calcProj = comissaoTotal(itens.map((x) => ({ slug: x.p.slug, meta: x.i.meta, realizado: x.i.projecao })), tabela);
   const total = calc.total;
   const totalProj = calcProj.liberado ? calcProj.total : calc.total;
-  const caju = bonusCaju(media);
+  const caju = g ? bonusCajuGerente(media) : bonusCaju(media);
   return (
     <section className="card-grande overflow-hidden">
       <div className={cn("p-4 text-primary-foreground", calc.liberado ? "bg-primary" : "bg-muted-foreground")}>
-        <p className="text-xs font-semibold uppercase tracking-wide opacity-80">Minha comissão até agora</p>
+        <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{g ? "Comissão do gerente até agora" : "Minha comissão até agora"}</p>
         <p className="text-3xl font-bold">{calc.liberado ? brl(total) : "Bloqueada"}</p>
         <p className="mt-1 text-sm opacity-90">
           {calc.liberado
