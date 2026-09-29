@@ -12,9 +12,14 @@ type Props = {
   onSelecionar?: (parcelas: number, protecao: number, total: number) => void;
 };
 
+const PELICULA_CENTS = 8999;
+
 export function ComparadorParcelamento({ preco, cfg, parcelasSelecionadas, onSelecionar }: Props) {
   const [mostrarExplicacao, setMostrarExplicacao] = useState(false);
-  const opcoes = calcularOpcoes(preco, cfg);
+  const opcoes = calcularOpcoes(preco, cfg).map((o) => {
+    const totalCents = o.totalCents + PELICULA_CENTS;
+    return { ...o, totalCents, parcelaCents: Math.round(totalCents / o.parcelas) };
+  });
 
   if (opcoes.length === 0) {
     return (
@@ -53,6 +58,10 @@ export function ComparadorParcelamento({ preco, cfg, parcelasSelecionadas, onSel
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Proteção de tela</dt>
                   <dd>{brlFromCents(o.protecaoCents)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Película de TPU</dt>
+                  <dd>{brlFromCents(PELICULA_CENTS)}</dd>
                 </div>
                 <div className="flex justify-between border-t pt-1 font-semibold">
                   <dt>Valor total</dt>
