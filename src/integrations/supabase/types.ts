@@ -259,6 +259,24 @@ export type Database = {
         }
         Relationships: []
       }
+      comparison_cache: {
+        Row: {
+          chave: string
+          created_at: string
+          resultado: Json
+        }
+        Insert: {
+          chave: string
+          created_at?: string
+          resultado: Json
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          resultado?: Json
+        }
+        Relationships: []
+      }
       device_specs: {
         Row: {
           ano: number | null

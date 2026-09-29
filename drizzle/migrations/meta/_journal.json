@@ -78,6 +78,13 @@
       "when": 1790602205237,
       "tag": "0010_profiles_telefone",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790711973028,
+      "tag": "0011_comparison_cache",
+      "breakpoints": true
     }
   ]
 }
