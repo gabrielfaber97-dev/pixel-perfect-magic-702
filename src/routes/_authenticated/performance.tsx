@@ -209,7 +209,7 @@ function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i:
     }),
   );
   const somaFalta100 = [...faltas.values()].reduce((s, f) => s + (f.falta100 ?? 0), 0);
-  const bloqueio = linhas.find((x) => x.l!.slug === calc.pilarAbaixo);
+  const bloqueio = linhas.find((x) => x.l!.nome === calc.pilarAbaixo);
   const faltaBloqueio = bloqueio ? faltas.get(bloqueio.l!.slug)?.falta85 ?? null : null;
   const todosBatidos = somaFalta100 === 0;
   return (
