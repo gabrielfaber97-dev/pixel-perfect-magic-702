@@ -25,6 +25,7 @@ function num(v: unknown): number | null {
 export type LinhaLida = { consultor_nome: string | null; pilar: string; meta: number | null; realizado: number | null; tendencia: number | null; ating_medio?: number | null; ranking?: number | null; ranking_total?: number | null; ranking_pilar?: number | null; ranking_pilar_total?: number | null };
 export type LojaLida = {
   filial_nome: string;
+  ating_medio_loja?: number | null;
   data: string | null;
   dias_mes: number | null;
   dias_realizados: number | null;
@@ -146,6 +147,47 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
     if (typeof r === "string") erros.push(r);
     else lojas.push(r);
   }
+  // A média oficial da loja vem do consolidado "Ranking PDVS - Metas",
+  // no bloco "Atingimento Metas Médio" / "Atingimento Médio Loja".
+  try {
+    const nomeRankingPdv = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames.find((n) => {
+      const k = chave(n);
+      return k.includes("RANKING PDV") && k.includes("META");
+    });
+    if (nomeRankingPdv) {
+      const wsRanking = XLSX.read(buf, { type: "array", sheets: [nomeRankingPdv], cellFormula: false, cellStyles: false }).Sheets[nomeRankingPdv];
+      const aoaRanking = wsRanking ? XLSX.utils.sheet_to_json<unknown[]>(wsRanking, { header: 1, raw: true, defval: null }) : [];
+      const medias = new Map<string, number>();
+      for (let r = 0; r < aoaRanking.length; r++) {
+        const row = aoaRanking[r] ?? [];
+        for (let c = 0; c < row.length; c++) {
+          const titulo = chave(String(row[c] ?? ""));
+          if (!titulo.startsWith("ATINGIMENTO") || !titulo.includes("MEDIO")) continue;
+          for (let r2 = r; r2 < aoaRanking.length; r2++) {
+            const linha = aoaRanking[r2] ?? [];
+            const nomeLoja = linha[c + 1];
+            const media = num(linha[c + 2]);
+            const nomeChave = chave(typeof nomeLoja === "string" ? nomeLoja : "");
+            if (nomeChave.startsWith("MEDIA TOTAL") || nomeChave.endsWith(" TOTAL")) break;
+            if (nomeChave && media != null) medias.set(nomeChave, media);
+          }
+        }
+      }
+      const tokens = (s: string) => chave(s)
+        .replace(/\bSJC\b/g, "SAO JOSE")
+        .split(" ")
+        .filter((x) => x.length > 1 && x !== "PATIO");
+      for (const loja of lojas) {
+        const alvo = tokens(loja.filial_nome);
+        const correspondencias = [...medias.entries()].filter(([nome]) => {
+          const candidato = tokens(nome);
+          const [menor, maior] = alvo.length <= candidato.length ? [alvo, candidato] : [candidato, alvo];
+          return menor.length > 0 && menor.every((x) => maior.includes(x));
+        });
+        if (correspondencias.length === 1) loja.ating_medio_loja = correspondencias[0]![1];
+      }
+    }
+  } catch { /* consolidado de lojas é opcional em planilhas antigas */ }
   // Ranking geral (aba "Ranking Consultores", bloco RANKING CONSULTORES (METAS))
   try {
     const rn = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames.find((n) => chave(n) === "RANKING CONSULTORES");
