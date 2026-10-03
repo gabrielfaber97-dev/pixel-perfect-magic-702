@@ -60,7 +60,7 @@ const BARRA: Record<Cor, string> = { verde: "bg-success", amarelo: "bg-warning",
 const BOLA: Record<Cor, string> = { verde: "🟢", amarelo: "🟡", vermelho: "🔴", neutro: "⚪" };
 
 function ind(s: Snap | undefined): Indicador {
-  return calcular(s?.meta != null ? Number(s.meta) : null, s?.realizado != null ? Number(s.realizado) : null, num(s?.dias_mes), num(s?.dias_realizados), num(s?.dias_restantes));
+  return calcular(s?.meta != null ? Number(s.meta) : null, s?.realizado != null ? Number(s.realizado) : null, num(s?.dias_mes), num(s?.dias_realizados), num(s?.dias_restantes), num(s?.tendencia_planilha));
 }
 const num = (v: unknown) => (v == null ? null : Number(v));
 const fmtDia = (v: unknown) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
@@ -283,11 +283,10 @@ function Comissao({ itens, media, tabela = "vendedor" }: { itens: { p: Pilar; i:
   );
 }
 
-function mediaConsultor(rows: Snap[], pilares: Pilar[]) {
+// Atingimento médio sempre exatamente como na planilha (Ranking CVs / Ranking PDV). Sem valor na planilha, mostra "—".
+function mediaConsultor(rows: Snap[], _pilares: Pilar[]) {
   const pl = rows.find((r) => r.ating_medio_planilha != null)?.ating_medio_planilha;
-  if (pl != null) return Number(pl);
-  const l = pilares.map((p) => ind(rows.find((r) => r.pillar_slug === p.slug)).atingimento).filter((v): v is number => v != null);
-  return l.length ? l.reduce((s, v) => s + Math.min(v, 2), 0) / l.length : null;
+  return pl != null ? Number(pl) : null;
 }
 function rankingDe(rows: Snap[]) {
   const r = rows.find((x) => x.ranking_geral != null);
@@ -312,10 +311,7 @@ function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: {
     .sort((a, b) => (b.media ?? -1) - (a.media ?? -1));
   const corMedia = (m: number | null): Cor => (m == null ? "neutro" : m >= 1 ? "verde" : ritmo != null && m >= ritmo ? "amarelo" : "vermelho");
   const batidos = comMeta.filter((x) => x.i.batida).length;
-  const mediaOntem = (() => {
-    const l = itens.map((x) => ind(x.o).atingimento).filter((v): v is number => v != null);
-    return l.length ? l.reduce((s, v) => s + Math.min(v, 2), 0) / l.length : null;
-  })();
+  const mediaOntem = ontem.length ? mediaConsultor(ontem, pilares) : null;
   const ritmo = itens[0]?.i.ritmo ?? null;
   const foco = [...itens].sort((a, b) => dificuldade(b.i) - dificuldade(a.i));
 
@@ -491,9 +487,9 @@ function Evolucao({ rows, pilares }: { rows: Snap[]; pilares: Pilar[] }) {
     return datas.map((d) => {
       const dia = rows.filter((r) => r.reference_date === d && (pil === "todos" || r.pillar_slug === pil));
       if (pil === "todos") {
-        const l = dia.map((r) => ind(r)).filter((i) => i.atingimento != null);
-        const at = l.length ? l.reduce((s, i) => s + i.atingimento!, 0) / l.length : null;
-        return { dia: d.slice(8, 10) + "/" + d.slice(5, 7), valor: at != null ? +(at * 100).toFixed(1) : null, esperado: l[0]?.ritmo != null ? +(l[0].ritmo * 100).toFixed(1) : null };
+        const at = mediaConsultor(dia, pilares);
+        const rt = ind(dia[0]).ritmo;
+        return { dia: d.slice(8, 10) + "/" + d.slice(5, 7), valor: at != null ? +(at * 100).toFixed(1) : null, esperado: rt != null ? +(rt * 100).toFixed(1) : null };
       }
       const r = dia[0];
       const i = ind(r);
