@@ -8,4 +8,4 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
-- Metas/performance: Quadro de Gestão é lido no navegador e gravado como fotos diárias; indicadores são recalculados pelo sistema, exceto o atingimento médio da loja, que usa exatamente o consolidado Ranking PDV da planilha. Pilares vêm da tabela pillars.
+- Metas/performance: Quadro de Gestão é lido no navegador e gravado como fotos diárias; atingimento médio (loja via Ranking PDV, consultor via Ranking CVs), ranking, dias (D. Mês/Real./Rest.) e tendência vêm exatamente da planilha — o sistema nunca recalcula nem estima esses valores; só deriva falta e necessidade diária de meta/realizado/dias da planilha. Pilares vêm da tabela pillars.
