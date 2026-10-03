@@ -204,19 +204,34 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
         }
       }
       if (r0 >= 0) {
-        const mapa = new Map<string, number>();
+        // Ranking CVs: posição e ATING. MÉDIO METAS exatamente como na planilha.
+        const mapa = new Map<string, { pos: number; filial: string; ating: number | null }[]>();
+        let total = 0;
         for (let r = r0 + 1; r < aoa.length; r++) {
           const row = aoa[r] ?? [];
           const pos = num(row[cRank]);
           const nm = row[cNome];
-          if (pos == null || typeof nm !== "string" || !nm.trim()) continue;
+          if (pos == null || typeof nm !== "string" || !nm.trim() || nm.trim().startsWith("#")) continue;
           const k = chave(nm);
-          if (!mapa.has(k)) mapa.set(k, pos);
+          const lista = mapa.get(k) ?? [];
+          lista.push({ pos, filial: String(row[cNome + 1] ?? ""), ating: num(row[cNome + 2]) });
+          mapa.set(k, lista);
+          total = Math.max(total, pos);
         }
-        const total = mapa.size;
+        const tk = (s: string) => chave(s).replace(/\bSJC\b/g, "SAO JOSE").split(" ").filter((w) => w.length > 1 && w !== "PATIO");
+        const mesmaLoja = (a: string, b: string) => {
+          const x = tk(a), y = tk(b);
+          const [m, M] = x.length <= y.length ? [x, y] : [y, x];
+          return m.length > 0 && m.every((w) => M.includes(w));
+        };
         for (const l of lojas) for (const x of l.linhas) if (x.consultor_nome) {
-          const pos = mapa.get(chave(x.consultor_nome));
-          if (pos != null) { x.ranking = pos; x.ranking_total = total; }
+          const lista = mapa.get(chave(x.consultor_nome)) ?? [];
+          const achado = lista.length === 1 ? lista[0] : lista.find((e) => mesmaLoja(e.filial, l.filial_nome));
+          if (achado) {
+            x.ranking = achado.pos;
+            x.ranking_total = total;
+            if (achado.ating != null) x.ating_medio = achado.ating;
+          }
         }
       }
       // Rankings por pilar (RANKING SERVIÇOS / APARELHOS / ACESSÓRIOS / PITZI)
@@ -234,6 +249,7 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
           for (let r2 = r; r2 < Math.min(aoa.length, r + 5); r2++) if (chave(String(aoa[r2]?.[c] ?? "")) === "RANK") { hr = r2; break; }
           if (hr < 0) continue;
           const m = new Map<string, number>();
+          let maxPos = 0;
           for (let r2 = hr + 1; r2 < aoa.length; r2++) {
             const rw = aoa[r2] ?? [];
             const pos = num(rw[c]);
@@ -241,10 +257,11 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
             if (pos == null || typeof nm !== "string" || !nm.trim()) continue;
             const k = chave(nm);
             if (!m.has(k)) m.set(k, pos);
+            maxPos = Math.max(maxPos, pos);
           }
           for (const l of lojas) for (const x of l.linhas) if (x.consultor_nome && x.pilar === slug) {
             const pos = m.get(chave(x.consultor_nome));
-            if (pos != null) { x.ranking_pilar = pos; x.ranking_pilar_total = m.size; }
+            if (pos != null) { x.ranking_pilar = pos; x.ranking_pilar_total = maxPos; }
           }
         }
       }
@@ -272,7 +289,7 @@ export type Indicador = {
   batida: boolean;
 };
 
-export function calcular(meta: number | null, realizado: number | null, diasMes: number | null, diasReal: number | null, diasRest: number | null): Indicador {
+export function calcular(meta: number | null, realizado: number | null, diasMes: number | null, diasReal: number | null, diasRest: number | null, tendenciaPlanilha: number | null = null): Indicador {
   const temMeta = meta != null && meta > 0;
   const real = realizado;
   const batida = temMeta && real != null && real >= meta!;
@@ -282,8 +299,9 @@ export function calcular(meta: number | null, realizado: number | null, diasMes:
   const encerrado = !(diasRest != null && diasRest > 0);
   const necessidade = falta == null ? null : falta === 0 ? 0 : encerrado ? null : falta / diasRest!;
   const media = real != null && diasReal && diasReal > 0 ? real / diasReal : null;
-  const projecao = media != null && diasMes ? media * diasMes : null;
-  const projecaoPct = projecao != null && temMeta ? projecao / meta! : null;
+  // A projeção usa a "% TENDÊNCIAS" da planilha quando existe.
+  const projecaoPct = temMeta && tendenciaPlanilha != null ? tendenciaPlanilha : media != null && diasMes && temMeta ? (media * diasMes) / meta! : null;
+  const projecao = projecaoPct != null && temMeta ? projecaoPct * meta! : null;
   const ritmo = diasMes && diasMes > 0 && diasReal != null ? Math.min(1, diasReal / diasMes) : null;
   return { meta, realizado: real, falta, superada, atingimento, necessidade, media, projecao, projecaoPct, ritmo, encerrado, batida };
 }

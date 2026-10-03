@@ -46,6 +46,12 @@ export function casarLoja(ch: string, stores: { id: string; nome: string; codigo
   return null;
 }
 
+/** Dias do mês exatamente como no Quadro de Gestão (D. Mês / D. Real. / D. Rest.); só calcula se a planilha não trouxer. */
+function diasDaPlanilha(loja: { filial_nome: string; dias_mes: number | null; dias_realizados: number | null; dias_restantes: number | null }, ref: string) {
+  if (loja.dias_mes != null && loja.dias_realizados != null && loja.dias_restantes != null)
+    return { dias_mes: loja.dias_mes, dias_realizados: loja.dias_realizados, dias_restantes: loja.dias_restantes };
+  return diasPonderados(ref, tipoLoja(loja.filial_nome));
+}
 
 function nomeBonito(n: string) {
   return n.trim().toLowerCase().replace(/\s+/g, " ").replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
@@ -187,8 +193,8 @@ export const importarQuadroGestao = createServerFn({ method: "POST" })
           if (!consultantId && !cl?.user_id && !novosLinks.some((x) => x.filial_chave === fch && x.consultor_chave === cch))
             novosLinks.push({ tipo: "consultor", filial_chave: fch, consultor_chave: cch, filial_nome: loja.filial_nome, consultor_nome: l.consultor_nome });
         }
-        const dp = diasPonderados(data.reference_date, tipoLoja(loja.filial_nome));
-        const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes);
+        const dp = diasDaPlanilha(loja, data.reference_date);
+        const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes, l.tendencia);
         rows.push({
           reference_date: data.reference_date,
           filial_nome: loja.filial_nome,
@@ -283,8 +289,8 @@ async function importarDaLoja(data: z.infer<typeof importSchema>, userId: string
           await sb.from("performance_snapshots").update({ consultant_id: consultantId }).eq("filial_chave", fch).eq("consultor_chave", cch).is("consultant_id", null);
         }
       }
-      const dp = diasPonderados(data.reference_date, tipoLoja(loja.filial_nome));
-        const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes);
+      const dp = diasDaPlanilha(loja, data.reference_date);
+      const c = calcular(l.meta, l.realizado, dp.dias_mes, dp.dias_realizados, dp.dias_restantes, l.tendencia);
       rows.push({
         reference_date: data.reference_date, filial_nome: loja.filial_nome, filial_chave: fch, store_id: lojaId,
         consultor_nome: l.consultor_nome, consultor_chave: cch, consultant_id: consultantId, pillar_slug: l.pilar,
