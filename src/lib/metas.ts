@@ -217,7 +217,7 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
           if (pos == null || typeof nm !== "string" || !nm.trim() || nm.trim().startsWith("#")) continue;
           const k = chave(nm);
           const lista = mapa.get(k) ?? [];
-          lista.push({ pos, filial: String(row[cNome + 1] ?? ""), ating: num(row[cNome + 2]) });
+          lista.push({ pos, filial: String(row[cNome + 1] ?? ""), ating: num(row[cAting]) });
           mapa.set(k, lista);
           total = Math.max(total, pos);
         }
