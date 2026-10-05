@@ -190,17 +190,20 @@ export async function lerQuadroGestao(f: File, pilares: Pilar[]): Promise<Quadro
   } catch { /* consolidado de lojas é opcional em planilhas antigas */ }
   // Ranking geral (aba "Ranking Consultores", bloco RANKING CONSULTORES (METAS))
   try {
-    const rn = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames.find((n) => chave(n) === "RANKING CONSULTORES");
+    const nomesAbas = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames;
+    const rn = nomesAbas.find((n) => /^RANKING CVS?$/.test(chave(n))) ?? nomesAbas.find((n) => chave(n) === "RANKING CONSULTORES");
     if (rn) {
       const wr = XLSX.read(buf, { type: "array", sheets: [rn], cellFormula: false, cellStyles: false }).Sheets[rn];
       const aoa = wr ? XLSX.utils.sheet_to_json<unknown[]>(wr, { header: 1, raw: true, defval: null }) : [];
-      let cRank = -1, cNome = -1, r0 = -1;
+      let cRank = -1, cNome = -1, cAting = -1, r0 = -1;
       for (let r = 0; r < Math.min(aoa.length, 10) && r0 < 0; r++) {
         const row = aoa[r] ?? [];
         for (let c = 0; c < row.length; c++) {
-          if (chave(String(row[c] ?? "")) === "RANK" && chave(String(row[c + 1] ?? "")) === "CONSULTOR" && chave(String(row[c + 3] ?? "")).startsWith("ATING MEDIO")) {
-            cRank = c; cNome = c + 1; r0 = r; break;
-          }
+          if (chave(String(row[c] ?? "")) !== "RANK") continue;
+          const k = (i: number) => chave(String(row[i] ?? ""));
+          const nomeC = [c + 1, c + 2].find((i) => k(i) === "CONSULTOR" || k(i) === "VENDEDOR");
+          const atingC = [c + 2, c + 3, c + 4, c + 5].find((i) => k(i).startsWith("ATING"));
+          if (nomeC != null && atingC != null) { cRank = c; cNome = nomeC; cAting = atingC; r0 = r; break; }
         }
       }
       if (r0 >= 0) {
