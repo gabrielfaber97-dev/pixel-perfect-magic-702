@@ -15,6 +15,12 @@ function dataBR(s: string | null | undefined) {
   return isNaN(d.getTime()) ? s : d.toLocaleDateString("pt-BR");
 }
 
+function hojeLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+
 export function usePilares() {
   return useQuery({
     queryKey: ["pillars"],
@@ -109,6 +115,20 @@ export function GestaoMetas({ daLoja = false }: { daLoja?: boolean }) {
               <Box t="Registros" v={String(lido.lojas.reduce((s, l) => s + l.linhas.length, 0))} />
               <Box t="Avisos" v={String(lido.erros.length)} />
             </div>
+            {lido.reference_date && lido.reference_date !== hojeLocal() && (
+              <div className="flex gap-2 rounded-xl border border-destructive bg-destructive/10 p-3 text-sm">
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
+                <div className="space-y-1">
+                  <p className="font-bold text-destructive">Esta planilha foi calculada em {dataBR(lido.reference_date)}, não hoje ({dataBR(hojeLocal())}).</p>
+                  <p>
+                    Tendências, atingimento médio e dias trabalhados da planilha usam a data de hoje. Quando você abre o arquivo no Excel,
+                    ele refaz essas contas com a data do dia, e os números mudam. O sistema grava os números como estão salvos no arquivo,
+                    ou seja, os de {dataBR(lido.reference_date)}.
+                  </p>
+                  <p className="font-semibold">Para ficar igual ao que você vê hoje no Excel: abra a planilha, salve (Ctrl+S) e envie de novo.</p>
+                </div>
+              </div>
+            )}
             <label className="block text-sm font-medium">
               Data de referência
               <Input type="date" value={dataRef} onChange={(e) => setDataRef(e.target.value)} className="mt-1" />
