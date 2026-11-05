@@ -296,7 +296,10 @@ function rankingDe(rows: Snap[]) {
 function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: { rows: Snap[]; ultima: string; anterior?: string | undefined; pilares: Pilar[]; loja: boolean; equipe?: Snap[]; abrir?: (c: string) => void }) {
   const hoje = rows.filter((r) => r.reference_date === ultima);
   const ontem = anterior ? rows.filter((r) => r.reference_date === anterior) : [];
-  const base = hoje[0]!;
+  const base = hoje[0];
+  if (!base) {
+    return <p className="card-grande p-4 text-sm text-muted-foreground">Sem dados de metas para esta data ainda. Suba a planilha de metas mais recente.</p>;
+  }
   const itens = pilares
     .map((p) => ({ p, s: hoje.find((r) => r.pillar_slug === p.slug), i: ind(hoje.find((r) => r.pillar_slug === p.slug)), o: ontem.find((r) => r.pillar_slug === p.slug) }))
     .filter((x) => x.s);
