@@ -117,13 +117,14 @@ function Performance() {
   const datas = [...new Set(rows.map((r) => r.reference_date))].sort();
   const mesDefault = datas.length ? datas[datas.length - 1]!.slice(0, 7) : mesAtual();
   const doMes = rows.filter((r) => r.reference_date.startsWith(mes ?? mesDefault));
-  const datasMes = [...new Set(doMes.map((r) => r.reference_date))].sort();
-  const ultima = datasMes[datasMes.length - 1];
-  const anterior = datasMes[datasMes.length - 2];
   const meses = [...new Set(rows.map((r) => r.reference_date.slice(0, 7)))].sort().reverse();
   const verLoja = gerente && !search.consultor;
   const consultorChave = gerente ? (search.consultor ?? "") : (doMes.find((r) => r.consultor_chave)?.consultor_chave ?? "");
   const alvo = doMes.filter((r) => r.consultor_chave === (verLoja ? "" : consultorChave));
+  const datasAlvo = [...new Set(alvo.map((r) => r.reference_date))].sort();
+  const datasMes = datasAlvo.length ? datasAlvo : [...new Set(doMes.map((r) => r.reference_date))].sort();
+  const ultima = datasMes[datasMes.length - 1];
+  const anterior = datasMes[datasMes.length - 2];
   const pls = pilares.data ?? [];
 
   if (!sessao || dados.isLoading || pilares.isLoading || (verTodas && lojas.isLoading))
@@ -296,7 +297,10 @@ function rankingDe(rows: Snap[]) {
 function Painel({ rows, ultima, anterior, pilares, loja, equipe = [], abrir }: { rows: Snap[]; ultima: string; anterior?: string | undefined; pilares: Pilar[]; loja: boolean; equipe?: Snap[]; abrir?: (c: string) => void }) {
   const hoje = rows.filter((r) => r.reference_date === ultima);
   const ontem = anterior ? rows.filter((r) => r.reference_date === anterior) : [];
-  const base = hoje[0]!;
+  const base = hoje[0];
+  if (!base) {
+    return <p className="card-grande p-4 text-sm text-muted-foreground">Sem dados de metas para esta data ainda. Suba a planilha de metas mais recente.</p>;
+  }
   const itens = pilares
     .map((p) => ({ p, s: hoje.find((r) => r.pillar_slug === p.slug), i: ind(hoje.find((r) => r.pillar_slug === p.slug)), o: ontem.find((r) => r.pillar_slug === p.slug) }))
     .filter((x) => x.s);
