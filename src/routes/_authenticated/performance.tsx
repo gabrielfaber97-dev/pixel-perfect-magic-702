@@ -98,18 +98,26 @@ function Performance() {
     enabled: Boolean(sessao) && (!verTodas || Boolean(lojaSel)),
     queryKey: ["perf", sessao?.userId, lojaSel, gerente, mes],
     queryFn: async () => {
-      let q = supabase
-        .from("performance_snapshots")
-        .select("reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes, ating_medio_planilha, ranking_geral, ranking_total, ranking_pilar, ranking_pilar_total")
-        .order("reference_date", { ascending: true })
-        .limit(10000);
-      if (minhaLoja) q = q.eq("store_id", minhaLoja.id);
-      else if (verTodas) q = q.eq("filial_chave", lojaSel!);
-      else q = q.eq("consultant_id", sessao!.userId);
-      if (mes) q = q.gte("reference_date", `${mes}-01`).lte("reference_date", `${mes}-31`);
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []) as Snap[];
+      // The backend returns at most 1000 rows per request, so read in pages.
+      const PAGINA = 1000;
+      const todas: Snap[] = [];
+      for (let de = 0; de < 50000; de += PAGINA) {
+        let q = supabase
+          .from("performance_snapshots")
+          .select("id, reference_date, filial_nome, filial_chave, consultor_nome, consultor_chave, pillar_slug, meta, realizado, tendencia_planilha, dias_mes, dias_realizados, dias_restantes, ating_medio_planilha, ranking_geral, ranking_total, ranking_pilar, ranking_pilar_total")
+          .order("reference_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(de, de + PAGINA - 1);
+        if (minhaLoja) q = q.eq("store_id", minhaLoja.id);
+        else if (verTodas) q = q.eq("filial_chave", lojaSel!);
+        else q = q.eq("consultant_id", sessao!.userId);
+        if (mes) q = q.gte("reference_date", `${mes}-01`).lte("reference_date", `${mes}-31`);
+        const { data, error } = await q;
+        if (error) throw error;
+        todas.push(...((data ?? []) as unknown as Snap[]));
+        if (!data || data.length < PAGINA) break;
+      }
+      return todas;
     },
   });
 
